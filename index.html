@@ -8,6 +8,9 @@
      resolve against the site root, even after client-side navigation changes the URL
      (e.g. to /oferta) via history.pushState. -->
 <base href="/" />
+<link rel="icon" type="image/png" sizes="96x96" href="public/favicon.png" />
+<script src="deploy/media-head.js"></script>
+<script defer src="dist/quiz-sales.js"></script>
 <!-- Microsoft Clarity -->
 <script type="text/javascript">
   (function(c,l,a,r,i,t,y){
@@ -46,13 +49,5 @@ src="https://www.facebook.com/tr?id=1618345256218083&ev=PageView&noscript=1"/>
 <body>
   <div id="root"></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-
-  <script type="text/babel" src="quiz-shared.js"></script>
-  <script type="text/babel" src="quiz-screens.js"></script>
-  <script type="text/babel" src="quiz-sales.js"></script>
-  <script type="text/babel" src="quiz-app.js"></script>
 </body>
 </html>

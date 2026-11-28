@@ -1,7 +1,10 @@
 {
   "name": "quiz-cachos-ledebut",
   "private": true,
-  "scripts": {"test": "node deploy/smoke.mjs"},
+  "scripts": {
+    "build": "node deploy/compile-client.cjs dist/quiz-sales.js",
+    "test": "node deploy/smoke.mjs"
+  },
   "devDependencies": {
     "@babel/standalone": "7.29.0",
     "playwright": "1.65.1",

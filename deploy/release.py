@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -40,8 +41,16 @@ def build(source, commit, destination):
             raise ValueError(f"Caminho fora do pacote público: {name}")
         files[name] = path.read_bytes()
 
+    # quiz-sales.js is an existing, required asset in the host's release contract.
+    # Older commits have no compiler and retain their exact published bytes.
+    compiler = source / "deploy" / "compile-client.cjs"
+    if compiler.is_file():
+        files["quiz-sales.js"] = subprocess.check_output(["node", str(compiler.resolve())])
+
     prefix = f"/_releases/{commit}/"
-    patterns = {f"public/": prefix + "public/"}
+    patterns = {"public/": prefix + "public/"}
+    if compiler.is_file():
+        patterns['src="dist/quiz-sales.js"'] = f'src="{prefix}quiz-sales.js"'
     for name in SCRIPTS:
         patterns[f'src="{name}'] = f'src="{prefix}{name}'
     for name in ROOT_FILES:
@@ -52,6 +61,10 @@ def build(source, commit, destination):
             def inline_styles(match):
                 css = (source / match[1]).read_text("utf-8").replace("../public/", "public/")
                 return f"<style>\n{css}\n</style>"
+            hint = '<script src="deploy/media-head.js"></script>'
+            if hint in data:
+                hints = (source / "deploy" / "media-head.js").read_text("utf-8")
+                data = data.replace(hint, f"<script>\n{hints}\n</script>")
             data = re.sub(r'<link rel="stylesheet" href="(styles/[a-z-]+\.css)" />', inline_styles, data)
         for local, versioned in patterns.items():
             data = data.replace(local, versioned)
