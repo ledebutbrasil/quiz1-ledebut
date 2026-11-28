@@ -3,6 +3,50 @@ const { useState: useStateA, useEffect: useEffectA } = React;
 
 const STEPS = ['welcome', 'q1', 'q2', 'q3', 'q4', 'loading', 'result', 'offer', 'sales'];
 
+const TRACKING_STORAGE_KEY = 'ledebut_tracking_params';
+
+function saveTrackingParams() {
+  const params = new URLSearchParams(window.location.search);
+  if ([...params.keys()].length === 0) return;
+
+  try {
+    localStorage.setItem(TRACKING_STORAGE_KEY, params.toString());
+  } catch {}
+}
+
+function getSavedTrackingParams() {
+  try {
+    return new URLSearchParams(localStorage.getItem(TRACKING_STORAGE_KEY) || window.location.search);
+  } catch {
+    return new URLSearchParams(window.location.search);
+  }
+}
+
+function appendTrackingParams(url) {
+  const target = new URL(url, window.location.href);
+  const params = getSavedTrackingParams();
+
+  params.forEach((value, key) => {
+    if (!target.searchParams.has(key)) target.searchParams.set(key, value);
+  });
+
+  return target.toString();
+}
+
+function trackMetaEvent(eventName, params = {}, options = {}) {
+  if (typeof window.fbq !== 'function') return;
+  window.fbq('track', eventName, params, options);
+}
+
+function trackMetaEventOnce(storageKey, eventName, params = {}, options = {}) {
+  try {
+    if (sessionStorage.getItem(storageKey)) return;
+    sessionStorage.setItem(storageKey, '1');
+  } catch {}
+
+  trackMetaEvent(eventName, params, options);
+}
+
 // One URL per screen, so Clarity (and the browser back/forward buttons) can
 // tell each step of the quiz apart as its own page.
 const STEP_PATHS = {
@@ -37,9 +81,14 @@ function App() {
   });
   const sec = useCountdown(14 * 60 + 33);
 
+  useEffectA(() => {
+    saveTrackingParams();
+  }, []);
+
   // Persist for refresh
   useEffectA(() => {
     try {
+      if (PATH_STEPS[window.location.pathname]) return;
       const saved = JSON.parse(localStorage.getItem('ledebut-quiz') || 'null');
       if (saved) { setStep(saved.step); setAnswers(saved.answers); }
     } catch {}
@@ -48,7 +97,7 @@ function App() {
     localStorage.setItem('ledebut-quiz', JSON.stringify({ step, answers }));
   }, [step, answers]);
 
-  // Keep the URL (and Clarity's page tracking) in sync with the current screen
+  // Keep the URL (and Clarity's page tracking) in sync with the current screen.
   useEffectA(() => {
     const path = STEP_PATHS[step] || '/';
     if (window.location.pathname !== path) {
@@ -60,7 +109,7 @@ function App() {
     }
   }, [step]);
 
-  // Support the browser's back/forward buttons
+  // Support the browser's back/forward buttons.
   useEffectA(() => {
     const onPopState = () => {
       const matched = PATH_STEPS[window.location.pathname];
