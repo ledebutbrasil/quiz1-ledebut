@@ -1,0 +1,84 @@
+name: Publicar quiz
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Ambiente de destino
+        type: choice
+        options: [staging, production]
+        required: true
+      sha:
+        description: SHA completo de um commit da main
+        type: string
+        required: true
+concurrency:
+  group: quiz-release-${{ inputs.target }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    name: Publicar em ${{ inputs.target }}
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      checks: read
+    env:
+      TARGET: ${{ inputs.target }}
+      RELEASE_SHA: ${{ inputs.sha }}
+      QUIZ_HOST: ${{ vars.QUIZ_HOST }}
+      QUIZ_KNOWN_HOSTS: ${{ vars.QUIZ_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Empacotar commit
+        run: sh deploy/build.sh "$RELEASE_SHA"
+      - name: Conferir o CI antes de publicar
+        if: inputs.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/check-runs" --paginate \
+            --jq '.check_runs[] | select(.name == "Validar quiz" and .conclusion == "success" and .app.slug == "github-actions") | .id' > checks
+          test -s checks
+      - name: Enviar para staging
+        if: inputs.target == 'staging'
+        env:
+          QUIZ_DEPLOY_KEY: ${{ secrets.QUIZ_DEPLOY_KEY }}
+        run: |
+          digest=$(sha256sum dist/quiz.tar.gz | cut -d ' ' -f1)
+          sh deploy/remote.sh stage "$RELEASE_SHA" "$digest" <dist/quiz.tar.gz
+      - name: Promover o pacote conferido em staging
+        if: inputs.target == 'production'
+        env:
+          QUIZ_DEPLOY_KEY: ${{ secrets.QUIZ_DEPLOY_KEY }}
+        run: |
+          digest=$(sha256sum dist/quiz.tar.gz | cut -d ' ' -f1)
+          current=$(sh deploy/remote.sh promote "$RELEASE_SHA" "$digest")
+          echo "$current"
+          if ! python3 deploy/verify.py https://quiz.ledebut.com.br dist/site; then
+            previous=$(jq -r '.previous // empty' <<<"$current")
+            if [ -n "$previous" ] && [ "$previous" != "$RELEASE_SHA" ]; then
+              sh deploy/remote.sh rollback "$previous"
+            fi
+            exit 1
+          fi
+      - name: Guardar o pacote de produção
+        if: inputs.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="quiz-$RELEASE_SHA"
+          sha256sum dist/quiz.tar.gz | sed 's#dist/##' > dist/quiz.tar.gz.sha256
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$RELEASE_SHA" --title "Quiz $RELEASE_SHA" --notes "Produção, execução $GITHUB_RUN_ID." dist/quiz.tar.gz dist/quiz.tar.gz.sha256
+          else
+            gh release download "$tag" --pattern 'quiz.tar.gz.sha256' --dir "$RUNNER_TEMP"
+            cmp dist/quiz.tar.gz.sha256 "$RUNNER_TEMP/quiz.tar.gz.sha256"
+          fi
