@@ -46,6 +46,13 @@ def build(source, commit, destination):
         patterns[f'src="{name}'] = f'src="{prefix}{name}'
     for name in ROOT_FILES:
         data = files[name].decode("utf-8")
+        if name.endswith(".html"):
+            # Inline the versioned styles in the two entry points. Existing hosts
+            # can verify the release with their original static-file allowlist.
+            def inline_styles(match):
+                css = (source / match[1]).read_text("utf-8").replace("../public/", "public/")
+                return f"<style>\n{css}\n</style>"
+            data = re.sub(r'<link rel="stylesheet" href="(styles/[a-z-]+\.css)" />', inline_styles, data)
         for local, versioned in patterns.items():
             data = data.replace(local, versioned)
         files[name] = data.encode("utf-8")
