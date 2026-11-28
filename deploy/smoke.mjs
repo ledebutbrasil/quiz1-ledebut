@@ -55,7 +55,7 @@ try {
     }));
     const checkoutUrl = new URL(checkout);
     assert.equal(checkoutUrl.host, 'seguro.ledebut.com.br');
-    assert.ok(checkoutUrl.pathname.endsWith(':' + qty));
+    assert.equal(checkoutUrl.pathname, '/r/4VIS42E627:' + qty);
     assert.equal(checkoutUrl.searchParams.get('utm_source'), 'migracao');
     assert.equal(checkoutUrl.searchParams.get('fbclid'), 'teste-ci');
     assert.equal(event[2].variant, qty + 'un');

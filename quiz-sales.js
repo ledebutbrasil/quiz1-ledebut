@@ -98,9 +98,9 @@ function SalesPage({ onBack, onCheckout, sec }) {
   const [stock] = useStateO(23);
 
   const checkoutUrls = {
-    '1un': 'https://seguro.ledebut.com.br/r/9KYGYAMKZF:1',
-    '2un': 'https://seguro.ledebut.com.br/r/9KYGYAMKZF:2',
-    '3un': 'https://seguro.ledebut.com.br/r/9KYGYAMKZF:3',
+    '1un': 'https://seguro.ledebut.com.br/r/4VIS42E627:1',
+    '2un': 'https://seguro.ledebut.com.br/r/4VIS42E627:2',
+    '3un': 'https://seguro.ledebut.com.br/r/4VIS42E627:3',
   };
 
   const goCheckout = () => {
@@ -160,9 +160,9 @@ function SalesPage({ onBack, onCheckout, sec }) {
             onPick={() => setPicked('1un')}
             imgSrc="public/product.webp"
             qty="1 Unidade"
-            off="36% OFF"
+            off="47% OFF"
             originalPrice="R$ 110,00"
-            price="R$ 69,90"
+            price="R$ 58,70"
             sub="Creme Cachos 1L"
           />
           <PricingOption
@@ -170,10 +170,10 @@ function SalesPage({ onBack, onCheckout, sec }) {
             onPick={() => setPicked('2un')}
             imgSrc="public/product2.webp"
             qty="2 Unidades"
-            off="45% OFF"
+            off="51% OFF"
             originalPrice="R$ 110,00"
-            price="R$ 59,99"
-            priceSub="/un · total R$ 119,98"
+            price="R$ 53,40"
+            priceSub="/un · total R$ 106,80"
             sub="2x Creme Cachos 1L"
           />
           <PricingOption
@@ -181,10 +181,10 @@ function SalesPage({ onBack, onCheckout, sec }) {
             onPick={() => setPicked('3un')}
             imgSrc="public/product3.webp"
             qty="3 Unidades"
-            off="45% OFF"
+            off="52% OFF"
             originalPrice="R$ 110,00"
-            price="R$ 59,99"
-            priceSub="/un · total R$ 179,97"
+            price="R$ 52,63"
+            priceSub="/un · total R$ 157,89"
             sub="3x Creme Cachos 1L · Frete grátis sob consulta"
             ribbon="MELHOR OFERTA"
           />
