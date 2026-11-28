@@ -64,6 +64,8 @@ async function checkScrollingRibbon(page) {
   assert.equal(await ribbon.getByRole('timer').count(), 1);
   assert.equal(await ribbon.locator('button').count(), 0);
   await ribbon.hover();
+  // Measure motion after the display font has settled into its final width.
+  await page.evaluate(() => document.fonts.ready);
 
   // Compare physical positions while the pointer stays over the ribbon.
   const positions = () => track.evaluate(el => [
