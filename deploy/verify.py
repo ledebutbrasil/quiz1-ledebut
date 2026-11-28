@@ -28,6 +28,9 @@ def verify(base, site):
             raise ValueError(f"Hash incorreto para {name}.")
     if sha256(fetch(f"{base}/")) != expected["files"]["index.html"]:
         raise ValueError("A rota principal não entrega a versão esperada.")
+    for route in ("pergunta-1", "comprar"):
+        if sha256(fetch(f"{base}/{route}")) != expected["files"]["index.html"]:
+            raise ValueError(f"A rota /{route} não entrega a versão esperada.")
     print(f"Release {expected['sha']} e {len(expected['files'])} arquivos verificados.")
 
 

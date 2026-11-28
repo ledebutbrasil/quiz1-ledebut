@@ -17,6 +17,7 @@ install -d -m 0755 "$tools"
 install -m 0644 release.py host.py nginx.conf "$tools/"
 install -d -m 0755 -o "$user" -g "$user" "$base" "$base/staging" "$base/production" \
     "$base/staging/releases" "$base/production/releases"
+install -d -m 0755 -o "$user" -g "$user" /opt/apps/quiz-ledebut/_releases
 install -d -m 0755 -o root -g root /var/lib/quiz-deploy
 chown root:root /var/lib/quiz-deploy
 install -d -m 0755 -o root -g root /var/lib/quiz-deploy/.ssh
