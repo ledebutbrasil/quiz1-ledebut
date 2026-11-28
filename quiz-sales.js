@@ -81,7 +81,7 @@ function OfferScreen({ onClaim, onSeeSales, sec }) {
           Quero a oferta da fábrica →
         </button>
         <p className="small" style={{ textAlign: 'center', marginTop: 10 }}>
-          🚚 Frete grátis sob consulta · 🛡️ Garantia 30 dias · 💳 Em até 12x
+          🚚 Frete grátis sob consulta · 🛡️ Garantia 7 dias · 💳 Em até 12x
         </p>
       </div>
     </div>
