@@ -19,7 +19,7 @@ function WelcomeScreen({ onStart }) {
           </button>
         </div>
         <div className="funnel-cover">
-          <img src="public/photo1.webp" alt="Modelo de cabelos cacheados com o frasco de Creme Cachos 1 L da Ledebut" width="600" height="600" fetchPriority="high" />
+          <QuizPhoto src="public/photo1.webp" alt="Modelo de cabelos cacheados com o frasco de Creme Cachos 1 L da Ledebut" />
         </div>
       </main>
     </div>
@@ -37,7 +37,7 @@ function QuestionScreen({ progress, onBack, eyebrow, title, subtitle, imgLabel, 
           {subtitle && <p className="funnel-lead">{subtitle}</p>}
         </div>
         {imgSrc && <div className="funnel-q-photo">
-          <img src={imgSrc} alt={imgLabel} width="600" height="600" />
+          <QuizPhoto src={imgSrc} alt={imgLabel} />
         </div>}
         <div className="funnel-answers" role="group" aria-label="Escolha uma resposta para avançar">
           {options.map(opt => (
@@ -119,7 +119,7 @@ function ResultScreen({ answers, onContinue }) {
           </button>
         </div>
         <div className="funnel-result-photo">
-          <img src="public/photo5.webp" alt="Mulher de cabelo crespo com o Creme Cachos 1 L" width="600" height="600" />
+          <QuizPhoto src="public/photo5.webp" alt="Mulher de cabelo crespo com o Creme Cachos 1 L" />
         </div>
       </main>
     </div>

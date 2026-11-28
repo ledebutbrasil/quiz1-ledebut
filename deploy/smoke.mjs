@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.QUIZ_BASE_URL || 'http://127.0.0.1:8080');
@@ -16,13 +13,6 @@ const offers = [
   { qty: 3, total: '157,89', unit: '52,63', old: '330,00', value: 157.89 },
 ];
 
-const require = createRequire(import.meta.url);
-const umd = (name, file) => join(require.resolve(name + '/package.json'), '..', file);
-const dependencies = new Map([
-  ['/react@18.3.1/umd/react.production.min.js', umd('react', 'umd/react.production.min.js')],
-  ['/react-dom@18.3.1/umd/react-dom.production.min.js', umd('react-dom', 'umd/react-dom.production.min.js')],
-  ['/@babel/standalone@7.29.0/babel.min.js', require.resolve('@babel/standalone/babel.min.js')],
-]);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const errors = [];
 
@@ -32,9 +22,9 @@ async function openQuiz(viewport, options = {}) {
   const context = page.context();
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.origin === base.origin) return route.continue();
-    if (url.host === 'unpkg.com' && dependencies.has(url.pathname)) {
-      return route.fulfill({ contentType: 'text/javascript', body: await readFile(dependencies.get(url.pathname)) });
+    if (url.origin === base.origin) {
+      if (/\.mp4$/i.test(url.pathname)) errors.push('Vídeo solicitado antes da reprodução: ' + url.pathname);
+      return route.continue();
     }
     return route.abort();
   });

@@ -44,7 +44,7 @@ function OfferScreen({ onSeeSales }) {
           {active && <p className="sale-deadline">Até 00h de 05/12, horário de Brasília.</p>}
         </div>
         <div className="sale-demo">
-          <video controls playsInline preload="none" poster="public/photo5.webp" src="public/video1.mp4" aria-label="Vídeo de apresentação do Creme Cachos 1 L" />
+          <video controls playsInline preload="none" poster="public/photo5-800.webp" src="public/video1.mp4" aria-label="Vídeo de apresentação do Creme Cachos 1 L" />
           <p>Conheça o Creme Cachos 1 L em vídeo.</p>
         </div>
       </section>
@@ -72,6 +72,24 @@ function QuantityOption({ offer, selected, onSelect }) {
   );
 }
 
+function RoutineVideo() {
+  const video = React.useRef(null);
+  const [showPoster, setShowPoster] = React.useState(() => !('IntersectionObserver' in window));
+  React.useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setShowPoster(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '80px' });
+    observer.observe(video.current);
+    return () => observer.disconnect();
+  }, []);
+  return <video ref={video} controls playsInline preload="none" poster={showPoster ? 'public/photo6.webp' : undefined}
+    src="public/video2.mp4" aria-label="Demonstração do Creme Cachos no cabelo" />;
+}
+
 function SalesPage({ onBack }) {
   const active = useBlackActive();
   const [picked, setPicked] = React.useState(3);
@@ -93,7 +111,7 @@ function SalesPage({ onBack }) {
       <div className="sale-wrap">
         <div className="sale-offer-layout">
           <header className="sale-hero">
-            <img src="public/photo5.webp" alt="Creme Cachos de 1 litro nas mãos de uma mulher cacheada" width="1254" height="1254" />
+            <QuizPhoto src="public/photo5.webp" layout="sales" alt="Creme Cachos de 1 litro nas mãos de uma mulher cacheada" />
             <div className="sale-hero-copy">
               <p className="sale-hero-category">Creme de pentear</p>
               <h1>Cachos 1 L</h1>
@@ -151,7 +169,7 @@ function SalesPage({ onBack }) {
               </figure>
             </details>
           </div>
-          <video controls playsInline preload="none" poster="public/photo6.webp" src="public/video2.mp4" aria-label="Demonstração do Creme Cachos no cabelo" />
+          <RoutineVideo />
         </section>
         <section className="sale-help" aria-labelledby="sales-faq-title">
           <div>

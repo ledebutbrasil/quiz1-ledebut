@@ -142,13 +142,10 @@ function App() {
   const setAnswer = (k, v) => {
     if (pendingAdvance.current !== null) return;
     setAnswers(a => ({ ...a, [k]: v }));
-    // Auto-advance
-    pendingAdvance.current = setTimeout(() => {
-      const order = ['q1', 'q2', 'q3', 'q4'];
-      const i = order.indexOf(step);
-      if (i >= 0 && i < order.length - 1) setStep(order[i + 1]);
-      else if (step === 'q4') setStep('loading');
-    }, 220);
+    const nextStep = STEPS[STEPS.indexOf(step) + 1];
+    // Start the chosen screen's photo during the selection feedback/loading transition.
+    window.preloadQuizPhoto(STEP_PATHS[nextStep === 'loading' ? 'result' : nextStep]);
+    pendingAdvance.current = setTimeout(() => setStep(nextStep), 220);
   };
 
   const prev = () => {

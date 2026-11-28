@@ -2,6 +2,8 @@
 
 Repositório oficial de [quiz.ledebut.com.br](https://quiz.ledebut.com.br/). A aplicação é estática e roda no Nginx do serviço `quiz_site` na VPS `takeovers`.
 
+Para abrir uma prévia local, execute `npm ci` e `npm run build` antes de servir a raiz do repositório. Rode o build novamente após editar o JavaScript do quiz.
+
 ## Alterações e publicação
 
 1. Abra um pull request para a `main`. O CI empacota a versão, testa as quatro perguntas e verifica os três links de checkout com parâmetros de campanha, sem abrir pedidos.

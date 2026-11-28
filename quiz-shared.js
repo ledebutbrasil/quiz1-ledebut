@@ -91,3 +91,15 @@ function CurlIcon({ type }) {
 }
 
 Object.assign(window, { BlackCampaign, BlackRibbon, useBlackActive, TopBar, CurlIcon });
+
+// Keep the URLs and sizes in sync with the route-specific preload in the page head.
+function QuizPhoto({ src, alt, layout = 'funnel' }) {
+  const { mobileSrcSet, mobileSizes, srcSet, sizes } = window.quizPhotoSources(src, layout);
+  return <picture style={{ display: 'contents' }}>
+    {mobileSrcSet && <source media="(max-width: 719px)" srcSet={mobileSrcSet} sizes={mobileSizes} />}
+    <img src={src} srcSet={srcSet} sizes={sizes} alt={alt}
+      width="1120" height="1120" decoding="async" fetchPriority="high" />
+  </picture>;
+}
+
+window.QuizPhoto = QuizPhoto;
