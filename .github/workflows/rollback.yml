@@ -1,0 +1,43 @@
+name: Reverter quiz
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Ambiente de destino
+        type: choice
+        options: [staging, production]
+        required: true
+      sha:
+        description: SHA completo de um release já instalado
+        type: string
+        required: true
+concurrency:
+  group: quiz-release-${{ inputs.target }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  rollback:
+    name: Reverter em ${{ inputs.target }}
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      RELEASE_SHA: ${{ inputs.sha }}
+      QUIZ_HOST: ${{ vars.QUIZ_HOST }}
+      QUIZ_KNOWN_HOSTS: ${{ vars.QUIZ_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validar release
+        run: sh deploy/build.sh "$RELEASE_SHA"
+      - name: Restaurar a versão
+        env:
+          QUIZ_DEPLOY_KEY: ${{ secrets.QUIZ_DEPLOY_KEY }}
+        run: sh deploy/remote.sh rollback "$RELEASE_SHA"
+      - name: Validar versão pública
+        if: inputs.target == 'production'
+        run: python3 deploy/verify.py https://quiz.ledebut.com.br dist/site
