@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { chromium } from 'playwright';
 
 const base = new URL(process.env.QUIZ_BASE_URL || 'http://127.0.0.1:8080');
+const activeTime = new Date('2026-11-28T12:00:00-03:00');
+const end = Date.parse('2026-12-05T00:00:00-03:00');
+const campaignURL = '/?utm_source=meta&utm_campaign=black-quiz-ci&fbclid=teste-ci';
+const productURL = 'https://ledebut.com.br/products/cachos-creme-de-pentear-1l-copy';
+const checkoutRoot = 'https://seguro.ledebut.com.br/r/4VIS42E627:';
+const offers = [
+  { qty: 1, total: '58,70', unit: '58,70', old: '110,00', value: 58.70 },
+  { qty: 2, total: '106,80', unit: '53,40', old: '220,00', value: 106.80 },
+  { qty: 3, total: '157,89', unit: '52,63', old: '330,00', value: 157.89 },
+];
+
 const require = createRequire(import.meta.url);
 const umd = (name, file) => join(require.resolve(name + '/package.json'), '..', file);
 const dependencies = new Map([
@@ -13,11 +24,13 @@ const dependencies = new Map([
   ['/@babel/standalone@7.29.0/babel.min.js', require.resolve('@babel/standalone/babel.min.js')],
 ]);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const errors = [];
+const errors = [];
+
+async function openQuiz(viewport, options = {}) {
+  const page = await browser.newPage({ viewport, ...options });
   page.on('pageerror', error => errors.push(String(error)));
-  await page.route('**/*', async route => {
+  const context = page.context();
+  await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === base.origin) return route.continue();
     if (url.host === 'unpkg.com' && dependencies.has(url.pathname)) {
@@ -25,43 +38,157 @@ try {
     }
     return route.abort();
   });
-  await page.addInitScript(() => {
-    window.checkoutClicks = [];
+  await context.addInitScript(() => {
     window.quizEvents = [];
-    window.open = url => { window.checkoutClicks.push(url); };
-    window.fbq = (...args) => { window.quizEvents.push(args); };
+    window.checkoutClicks = [];
+    window.fbq = (...args) => window.quizEvents.push(args);
+    document.addEventListener('click', event => {
+      const checkout = event.target.closest('a[data-checkout]');
+      if (checkout) {
+        event.preventDefault();
+        window.checkoutClicks.push(checkout.href);
+      }
+    });
   });
+  await page.clock.install({ time: activeTime });
+  page.setDefaultTimeout(10000);
+  return page;
+}
 
-  await page.goto(new URL('/?utm_source=migracao&fbclid=teste-ci', base).href, { waitUntil: 'domcontentloaded' });
-  await page.locator('button.btn-primary').first().click();
-  for (let question = 1; question <= 4; question++) {
-    await page.waitForURL('**/pergunta-' + question);
-    const choices = page.locator('#root button');
-    await choices.last().click();
+async function goTo(page, path) {
+  await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
+}
+
+async function checkLayout(page) {
+  const fits = await page.evaluate(() =>
+    document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+  );
+  assert.ok(fits, 'Conteúdo excede a largura da tela em ' + new URL(page.url()).pathname);
+}
+
+async function followQuiz(page) {
+  await goTo(page, campaignURL);
+  await page.getByText(/no final.*oferta black/i).first().waitFor();
+  await checkLayout(page);
+  await page.getByRole('button', { name: 'Começar o quiz' }).click();
+  const answers = [/^Crespo/i, /^Fino/i, /^Todos os dias/i, /^Frizz/i];
+  for (const [index, answer] of answers.entries()) {
+    await page.waitForURL('**/pergunta-' + (index + 1));
+    await checkLayout(page);
+    await page.getByRole('button', { name: answer }).click();
   }
   await page.waitForURL('**/resultado', { timeout: 18000 });
-  await page.locator('button.btn-primary').first().click();
-  await page.waitForURL('**/oferta');
-  await page.locator('button.btn-primary').first().click();
-  await page.waitForURL('**/comprar');
+  await page.goBack();
+  await page.waitForURL('**/pergunta-4');
+  const previous = page.getByRole('button', { name: /^Frizz/i });
+  assert.equal(await previous.getAttribute('aria-pressed'), 'true');
+  await previous.click();
+  await page.waitForURL('**/resultado');
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: /controlar o frizz/i }).waitFor();
+  const profile = page.locator('dl[aria-label="Suas respostas"]');
+  assert.match(await profile.innerText(), /crespo/i);
+  assert.match(await profile.innerText(), /fino/i);
+  await checkLayout(page);
+  await page.getByRole('button', { name: 'Ver minha oferta Black' }).click();
+  await page.waitForURL('**/oferta');
+  await checkLayout(page);
+  await page.getByRole('button', { name: 'Escolher minha quantidade' }).first().click();
+  await page.waitForURL('**/comprar');
+  const completions = await page.evaluate(() => window.quizEvents.filter(e => e[1] === 'CompleteRegistration').length);
+  assert.equal(completions, 1, 'Conclusão do quiz');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+}
 
-  for (let qty = 1; qty <= 3; qty++) {
-    await page.locator('button.card-option').nth(qty - 1).click();
-    await page.getByRole('button', { name: /garantir oferta/i }).click();
-    const { checkout, event } = await page.evaluate(() => ({
-      checkout: window.checkoutClicks.at(-1),
-      event: window.quizEvents.filter(e => e[1] === 'InitiateCheckout').at(-1),
+const normalize = text => text.replace(/\s+/g, ' ');
+async function checkOffers(page) {
+  const radios = page.getByRole('radio');
+  await radios.first().waitFor({ state: 'attached' });
+  assert.equal(await radios.count(), offers.length);
+  for (const { qty, total, unit, old, value } of offers) {
+    const label = page.locator('label[for="qty-' + qty + '"]');
+    const radio = page.locator('input[name="quiz-quantity"][value="' + qty + '"]');
+    assert.ok(normalize(await label.locator('del').innerText()).includes('R$ ' + old));
+    assert.ok(normalize(await label.locator('[data-total]').innerText()).includes('R$ ' + total));
+    assert.ok(normalize(await label.locator('[data-unit]').innerText()).includes('R$ ' + unit));
+    await label.click();
+    assert.equal(await radio.isChecked(), true);
+    const cta = page.getByRole('link', { name: new RegExp('Comprar ' + qty + ' frasco', 'i') });
+    assert.ok(normalize(await cta.innerText()).includes('R$ ' + total));
+    await cta.click();
+    const { checkoutClicks, events } = await page.evaluate(() => ({
+      checkoutClicks: window.checkoutClicks,
+      events: window.quizEvents.filter(e => e[1] === 'InitiateCheckout'),
     }));
-    const checkoutUrl = new URL(checkout);
-    assert.equal(checkoutUrl.host, 'seguro.ledebut.com.br');
-    assert.equal(checkoutUrl.pathname, '/r/4VIS42E627:' + qty);
-    assert.equal(checkoutUrl.searchParams.get('utm_source'), 'migracao');
-    assert.equal(checkoutUrl.searchParams.get('fbclid'), 'teste-ci');
-    assert.equal(event[2].variant, qty + 'un');
+    assert.equal(events.length, qty);
+    assert.equal(checkoutClicks.length, qty);
+    const target = new URL(checkoutClicks.at(-1));
+    assert.equal(target.origin + target.pathname, checkoutRoot + qty);
+    assert.equal(target.searchParams.get('utm_source'), 'meta');
+    assert.equal(target.searchParams.get('utm_campaign'), 'black-quiz-ci');
+    assert.equal(target.searchParams.get('fbclid'), 'teste-ci');
+    const event = events.at(-1)[2];
+    assert.equal(event.variant, qty + 'un');
+    assert.equal(event.num_items, qty);
+    assert.equal(event.currency, 'BRL');
+    assert.equal(event.value, value);
   }
+}
+
+async function checkExpired(page) {
+  const shop = page.getByRole('link', { name: 'Ver preço na loja' });
+  await shop.waitFor();
+  const url = new URL(await shop.getAttribute('href'), base);
+  assert.equal(url.origin + url.pathname, productURL);
+  assert.equal(await page.getByRole('radio').count(), 0);
+  assert.equal(await page.locator('a[data-checkout]').count(), 0);
+  assert.equal(await page.locator('.black-ribbon').count(), 0);
+  assert.doesNotMatch(await page.locator('#root').innerText(), /58,70|106,80|157,89|black friday/i);
+}
+
+try {
+  const mobile = await openQuiz({ width: 390, height: 844 });
+  await followQuiz(mobile);
+  await checkOffers(mobile);
+  for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
+    await mobile.setViewportSize(viewport);
+    await checkLayout(mobile);
+    const checkout = mobile.locator('a[data-checkout]');
+    await checkout.scrollIntoViewIfNeeded();
+    await checkout.click({ trial: true });
+  }
+  await goTo(mobile, '/comprar?utm_source=meta&utm_campaign=segunda-visita');
+  const directCheckout = new URL(await mobile.locator('a[data-checkout]').getAttribute('href'));
+  assert.equal(directCheckout.searchParams.get('utm_campaign'), 'segunda-visita');
+  assert.equal(directCheckout.searchParams.has('fbclid'), false, 'Não reutilizar o clique da visita anterior');
+  await mobile.context().close();
+
+  const desktop = await openQuiz({ width: 1440, height: 900 });
+  await followQuiz(desktop);
+  await checkOffers(desktop);
+  const ribbon = desktop.locator('.black-ribbon');
+  const timer = ribbon.getByRole('timer');
+  await timer.waitFor();
+  await ribbon.getByRole('button', { name: 'Pausar faixa' }).click();
+  await ribbon.getByRole('button', { name: 'Retomar faixa' }).click();
+  await desktop.emulateMedia({ reducedMotion: 'reduce' });
+  const moving = await ribbon.evaluate(el => el.getAnimations({ subtree: true })
+    .some(anim => anim.playState === 'running' && anim.effect.getTiming().iterations === Infinity));
+  assert.equal(moving, false, 'A faixa deve respeitar movimento reduzido');
+  await desktop.clock.pauseAt(new Date(end - 2000));
+  assert.equal(await timer.textContent(), '00d 00h 00m 02s');
+  await desktop.clock.runFor(1000);
+  assert.equal(await timer.textContent(), '00d 00h 00m 01s');
+  await desktop.clock.runFor(1000);
+  await checkExpired(desktop);
+  await desktop.reload({ waitUntil: 'domcontentloaded' });
+  await checkExpired(desktop);
+  await goTo(desktop, '/');
+  await desktop.getByRole('button', { name: 'Começar o quiz' }).waitFor();
+  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta black|black friday/i);
+  await desktop.context().close();
   assert.deepEqual(errors, []);
-  console.log('Quatro perguntas, rotas, três links e rastreamento conferidos.');
+  console.log('Quiz, layout, três ofertas, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');
 } finally {
   await browser.close();
 }
