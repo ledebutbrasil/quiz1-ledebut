@@ -32,35 +32,38 @@ function BlackCampaign({ children }) {
 function BlackClock() {
   const sec = React.useContext(BlackSeconds);
   const parts = [Math.floor(sec / 86400), Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60];
-  const value = parts.map((v, i) => String(v).padStart(2, '0') + ['d','h','m','s'][i]).join(' ');
-  return <div className="black-clock">
-    <span className="black-clock-label" aria-hidden="true">Termina em</span>
-    <time role="timer" aria-live="off" aria-label={'Tempo restante: ' + parts[0] + ' dias, ' + parts[1] + ' horas, ' + parts[2] + ' minutos e ' + parts[3] + ' segundos'}>{value}</time>
-  </div>;
+  const labels = ['dias', 'horas', 'min', 'seg'];
+  const spoken = ['dia', 'hora', 'minuto', 'segundo'].map((unit, i) =>
+    parts[i] + ' ' + unit + (parts[i] === 1 ? '' : 's')
+  );
+  return <span className="black-clock">
+    <span className="black-clock-label" aria-hidden="true">Black Friday<br />termina em</span>
+    <time role="timer" aria-live="off" aria-label={'Tempo restante: ' + spoken.slice(0, 3).join(', ') + ' e ' + spoken[3]}>
+      {parts.map((part, i) => <span className="black-unit" key={labels[i]} aria-hidden="true">
+        <b>{String(part).padStart(2, '0')}</b>
+        <small>{labels[i]}</small>
+      </span>)}
+    </time>
+  </span>;
 }
 
 function BlackRibbon({ step }) {
-  const [paused, setPaused] = React.useState(false);
   if (!useBlackActive()) return null;
   const unlocked = step === 'sales' || step === 'offer' || step === 'result';
   const message = unlocked ? 'Escolha sua quantidade de Creme Cachos 1 L' : 'Conclua o quiz e descubra a oferta Black';
-  const copy = ['Black Friday Ledebut', message, 'Preços da Black por tempo limitado'];
-  return <aside className="black-ribbon" aria-label="Black Friday Ledebut" data-paused={paused}>
-    <span className="sr-only">{message}. A oferta termina à meia-noite de 5 de dezembro, horário de Brasília.</span>
-    <div className="black-window" aria-hidden="true">
+  const messages = [message, 'Preços da Black por tempo limitado'];
+  return <aside className="black-ribbon" aria-label="Black Friday Ledebut">
+    <span className="sr-only">A oferta termina à meia-noite de 5 de dezembro, horário de Brasília.</span>
+    <div className="black-window">
       <div className="black-track">
-        {[0, 1].map(group => <div className="black-group" key={group}>
-          {[...copy, ...copy, ...copy].map((item, i) => <span className="black-item" key={i}>{item}</span>)}
+        {[0, 1].map(group => <div className="black-group" key={group} aria-hidden={group === 1 || undefined}>
+          {messages.map((copy, i) => <div className="black-segment" key={i} aria-hidden={i > 0 || undefined}>
+            <BlackClock />
+            <span className="black-item">{copy}</span>
+          </div>)}
         </div>)}
       </div>
-      <span className="black-static">Black Friday Ledebut</span>
     </div>
-    <BlackClock />
-    <button className="black-toggle" type="button" aria-label={paused ? 'Retomar faixa' : 'Pausar faixa'} onClick={() => setPaused(!paused)}>
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        {paused ? <path d="M4 2l9 6-9 6z"/> : <path d="M3 2h3v12H3zM10 2h3v12h-3z"/>}
-      </svg>
-    </button>
   </aside>;
 }
 

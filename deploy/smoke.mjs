@@ -56,10 +56,37 @@ async function checkLayout(page) {
   assert.ok(fits, 'Conteúdo excede a largura da tela em ' + new URL(page.url()).pathname);
 }
 
+async function checkScrollingRibbon(page) {
+  const ribbon = page.locator('.black-ribbon');
+  const track = ribbon.locator('.black-track');
+  const timer = track.getByRole('timer');
+  await timer.waitFor();
+  assert.equal(await ribbon.getByRole('timer').count(), 1);
+  assert.equal(await ribbon.locator('button').count(), 0);
+  await ribbon.hover();
+
+  // Compare physical positions while the pointer stays over the ribbon.
+  const positions = () => track.evaluate(el => [
+    el.getBoundingClientRect().left,
+    el.querySelector('[role=timer]').getBoundingClientRect().left,
+    el.querySelector('.black-item').getBoundingClientRect().left,
+  ]);
+  const before = await positions();
+  await page.waitForFunction(start =>
+    Math.abs(document.querySelector('.black-track').getBoundingClientRect().left - start) > 4,
+    before[0]);
+  const after = await positions();
+  const travel = after[0] - before[0];
+  for (const index of [1, 2]) {
+    assert.ok(Math.abs(after[index] - before[index] - travel) < 2, 'Texto e relógio devem acompanhar a faixa');
+  }
+  await checkLayout(page);
+}
+
 async function followQuiz(page) {
   await goTo(page, campaignURL);
   await page.getByText(/no final.*oferta black/i).first().waitFor();
-  await checkLayout(page);
+  await checkScrollingRibbon(page);
   await page.getByRole('button', { name: 'Começar o quiz' }).click();
   const answers = [/^Crespo/i, /^Fino/i, /^Todos os dias/i, /^Frizz/i];
   for (const [index, answer] of answers.entries()) {
@@ -158,17 +185,19 @@ try {
   await checkOffers(desktop);
   const ribbon = desktop.locator('.black-ribbon');
   const timer = ribbon.getByRole('timer');
-  await timer.waitFor();
-  await ribbon.getByRole('button', { name: 'Pausar faixa' }).click();
-  await ribbon.getByRole('button', { name: 'Retomar faixa' }).click();
   await desktop.emulateMedia({ reducedMotion: 'reduce' });
+  await timer.waitFor();
+  assert.equal(await timer.count(), 1);
+  const timerBox = await timer.boundingBox();
+  assert.ok(timerBox && timerBox.x >= 0 && timerBox.x + timerBox.width <= desktop.viewportSize().width,
+    'O relógio deve ficar visível por inteiro com movimento reduzido');
   const moving = await ribbon.evaluate(el => el.getAnimations({ subtree: true })
     .some(anim => anim.playState === 'running' && anim.effect.getTiming().iterations === Infinity));
   assert.equal(moving, false, 'A faixa deve respeitar movimento reduzido');
   await desktop.clock.pauseAt(new Date(end - 2000));
-  assert.equal(await timer.textContent(), '00d 00h 00m 02s');
+  assert.match(await timer.getAttribute('aria-label'), /0 dias, 0 horas, 0 minutos e 2 segundos/);
   await desktop.clock.runFor(1000);
-  assert.equal(await timer.textContent(), '00d 00h 00m 01s');
+  assert.match(await timer.getAttribute('aria-label'), /0 dias, 0 horas, 0 minutos e 1 segundo/);
   await desktop.clock.runFor(1000);
   await checkExpired(desktop);
   await desktop.reload({ waitUntil: 'domcontentloaded' });
