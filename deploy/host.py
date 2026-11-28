@@ -13,6 +13,7 @@ from pathlib import Path
 from release import HASH, LIMIT, SHA, MANIFEST, extract, verify_tree
 
 BASE = Path("/srv/quiz-ledebut")
+WEB_RELEASES = Path("/opt/apps/quiz-ledebut/_releases")
 STAGE_URL = "http://127.0.0.1:18881"
 
 
@@ -75,10 +76,12 @@ def copy_release(staging, production, sha, expected):
 
 
 def active(directory):
-    path = directory / "current"
+    production = directory.name == "production"
+    path = (WEB_RELEASES if production else directory) / "current"
     if not path.is_symlink():
         return None
-    sha = Path(os.readlink(path)).parent.name
+    target = Path(os.readlink(path))
+    sha = target.name if production else target.parent.name
     if not SHA.fullmatch(sha):
         raise ValueError("Ponteiro ativo inválido.")
     return sha
@@ -86,11 +89,22 @@ def active(directory):
 
 def switch(directory, sha):
     previous = active(directory)
+    production = directory.name == "production"
+    pointer_dir = WEB_RELEASES if production else directory
+    if production:
+        destination = pointer_dir / sha
+        if not destination.exists():
+            with tempfile.TemporaryDirectory(prefix="web-release-", dir=BASE) as working:
+                release = Path(working) / "site"
+                shutil.copytree(directory / "releases" / sha / "site", release)
+                verify_tree(release, sha)
+                release.rename(destination)
+        verify_tree(destination, sha)
     if previous != sha:
         with tempfile.TemporaryDirectory(prefix="switch-", dir=BASE) as working:
             link = Path(working) / "current"
-            link.symlink_to(f"releases/{sha}/site", target_is_directory=True)
-            os.replace(link, directory / "current")
+            link.symlink_to(sha if production else f"releases/{sha}/site", target_is_directory=True)
+            os.replace(link, pointer_dir / "current")
     return previous
 
 
