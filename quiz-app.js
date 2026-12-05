@@ -243,9 +243,9 @@ function App() {
   }
 
   return <>
-    <BlackRibbon step={step} />
+    <HolidayRibbon step={step} />
     {renderScreen()}
   </>;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<BlackCampaign><App /></BlackCampaign>);
+ReactDOM.createRoot(document.getElementById('root')).render(<HolidayCampaign><App /></HolidayCampaign>);

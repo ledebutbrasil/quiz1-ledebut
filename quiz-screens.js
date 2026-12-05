@@ -1,6 +1,6 @@
 // Entry, four questions, and the result of the curl-care quiz.
 function WelcomeScreen({ onStart }) {
-  const active = useBlackActive();
+  const active = useHolidayActive();
   return (
     <div className="funnel-screen">
       <TopBar />
@@ -11,7 +11,7 @@ function WelcomeScreen({ onStart }) {
           <p className="funnel-lead">
             Responda a <strong>4 perguntas</strong> sobre seus fios e sua rotina.
             {active
-              ? <> No final, veja sua dica de finalização e a <strong>oferta Black Friday</strong> do Creme Cachos 1 L.</>
+              ? <> No final, veja sua dica de finalização e a <strong>oferta de Natal</strong> do Creme Cachos 1 L.</>
               : <> No final, veja uma dica de finalização e conheça o Creme Cachos 1 L.</>}
           </p>
           <button type="button" className="btn-primary funnel-cta" onClick={onStart}>
@@ -91,7 +91,7 @@ const CARE_TIPS = {
 };
 
 function ResultScreen({ answers, onContinue }) {
-  const active = useBlackActive();
+  const active = useHolidayActive();
   const profile = [
     ['Curvatura', CURL_PROFILES[answers.curvatura]],
     ['Espessura', STRAND_PROFILES[answers.espessura]],
@@ -115,7 +115,7 @@ function ResultScreen({ answers, onContinue }) {
             {profile.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}
           </dl>}
           <button type="button" className="btn-primary funnel-cta" onClick={onContinue}>
-            {active ? 'Ver minha oferta Black' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
+            {active ? 'Ver minha oferta de Natal' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="funnel-result-photo">

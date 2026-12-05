@@ -1,9 +1,9 @@
 .funnel-screen {
-  --f-ink: #14110f;
+  --f-ink: #49152a;
   --f-muted: #584d43;
   --f-line: #d9ccbc;
   --f-paper: #fff9ef;
-  --f-orange: #ff691f;
+  --f-orange: #f5d694;
   color: var(--f-ink);
   background: var(--f-paper);
   min-height: calc(100svh - 46px);

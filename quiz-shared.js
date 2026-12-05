@@ -1,19 +1,21 @@
 // All visitors see the same campaign deadline, including after a refresh.
-const BLACK_END = Date.parse('2026-12-05T00:00:00-03:00');
-const BlackContext = React.createContext(false);
-const BlackSeconds = React.createContext(0);
-const remainingSeconds = () => Math.max(0, Math.ceil((BLACK_END - Date.now()) / 1000));
-const useBlackActive = () => React.useContext(BlackContext);
+const CHRISTMAS_START = Date.parse('2026-12-05T00:00:00-03:00');
+const CHRISTMAS_END = Date.parse('2026-12-26T00:00:00-03:00');
+const HolidayContext = React.createContext(false);
+const HolidaySeconds = React.createContext(0);
+const remainingSeconds = (now = Date.now()) => now < CHRISTMAS_START ? 0 : Math.max(0, Math.ceil((CHRISTMAS_END - now) / 1000));
+const useHolidayActive = () => React.useContext(HolidayContext);
 
-function BlackCampaign({ children }) {
+function HolidayCampaign({ children }) {
   const [sec, setSeconds] = React.useState(remainingSeconds);
   React.useEffect(() => {
     let timer;
     function tick() {
       clearTimeout(timer);
-      const remaining = BLACK_END - Date.now();
-      setSeconds(Math.max(0, Math.ceil(remaining / 1000)));
-      if (remaining > 0) timer = setTimeout(tick, remaining % 1000 || 1000);
+      const now = Date.now();
+      setSeconds(remainingSeconds(now));
+      if (now < CHRISTMAS_START) timer = setTimeout(tick, Math.min(CHRISTMAS_START - now, 60000));
+      else if (now < CHRISTMAS_END) timer = setTimeout(tick, (CHRISTMAS_END - now) % 1000 || 1000);
     }
     tick();
     document.addEventListener('visibilitychange', tick);
@@ -24,20 +26,20 @@ function BlackCampaign({ children }) {
       window.removeEventListener('pageshow', tick);
     };
   }, []);
-  return <BlackContext.Provider value={sec > 0}>
-    <BlackSeconds.Provider value={sec}>{children}</BlackSeconds.Provider>
-  </BlackContext.Provider>;
+  return <HolidayContext.Provider value={sec > 0}>
+    <HolidaySeconds.Provider value={sec}>{children}</HolidaySeconds.Provider>
+  </HolidayContext.Provider>;
 }
 
-function BlackClock() {
-  const sec = React.useContext(BlackSeconds);
+function HolidayClock() {
+  const sec = React.useContext(HolidaySeconds);
   const parts = [Math.floor(sec / 86400), Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60];
   const labels = ['dias', 'horas', 'min', 'seg'];
   const spoken = ['dia', 'hora', 'minuto', 'segundo'].map((unit, i) =>
     parts[i] + ' ' + unit + (parts[i] === 1 ? '' : 's')
   );
   return <span className="black-clock">
-    <span className="black-clock-label" aria-hidden="true">Black Friday<br />termina em</span>
+    <span className="black-clock-label" aria-hidden="true">Natal Ledebut<br />termina em</span>
     <time role="timer" aria-live="off" aria-label={'Tempo restante: ' + spoken.slice(0, 3).join(', ') + ' e ' + spoken[3]}>
       {parts.map((part, i) => <span className="black-unit" key={labels[i]} aria-hidden="true">
         <b>{String(part).padStart(2, '0')}</b>
@@ -47,18 +49,18 @@ function BlackClock() {
   </span>;
 }
 
-function BlackRibbon({ step }) {
-  if (!useBlackActive()) return null;
+function HolidayRibbon({ step }) {
+  if (!useHolidayActive()) return null;
   const unlocked = step === 'sales' || step === 'offer' || step === 'result';
-  const message = unlocked ? 'Escolha sua quantidade de Creme Cachos 1 L' : 'Conclua o quiz e descubra a oferta Black';
-  const messages = [message, 'Preços da Black por tempo limitado'];
-  return <aside className="black-ribbon" aria-label="Black Friday Ledebut">
-    <span className="sr-only">A oferta termina à meia-noite de 5 de dezembro, horário de Brasília.</span>
+  const message = unlocked ? 'Escolha sua quantidade de Creme Cachos 1 L' : 'Conclua o quiz e descubra a oferta de Natal';
+  const messages = [message, 'Preços de Natal até 25/12'];
+  return <aside className="black-ribbon" aria-label="Natal Ledebut">
+    <span className="sr-only">A oferta termina no fim de 25 de dezembro, horário de Brasília.</span>
     <div className="black-window">
       <div className="black-track">
         {[0, 1].map(group => <div className="black-group" key={group} aria-hidden={group === 1 || undefined}>
           {messages.map((copy, i) => <div className="black-segment" key={i} aria-hidden={i > 0 || undefined}>
-            <BlackClock />
+            <HolidayClock />
             <span className="black-item">{copy}</span>
           </div>)}
         </div>)}
@@ -93,7 +95,7 @@ function CurlIcon({ type }) {
   </svg>;
 }
 
-Object.assign(window, { BlackCampaign, BlackRibbon, useBlackActive, TopBar, CurlIcon });
+Object.assign(window, { HolidayCampaign, HolidayRibbon, useHolidayActive, TopBar, CurlIcon });
 
 // Keep the URLs and sizes in sync with the route-specific preload in the page head.
 function QuizPhoto({ src, alt, layout = 'funnel' }) {
