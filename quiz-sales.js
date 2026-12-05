@@ -3,9 +3,9 @@ const CACHOS_STORE_URL = 'https://ledebut.com.br/products/cachos-creme-de-pentea
 const CACHOS_CHECKOUT = 'https://seguro.ledebut.com.br/r/4VIS42E627';
 const LIST_PRICE_CENTS = 11000;
 const CACHOS_OFFERS = [
-  { quantity: 1, total: 5870 },
-  { quantity: 2, total: 10680 },
-  { quantity: 3, total: 15789 },
+  { quantity: 1, total: 6494 },
+  { quantity: 2, total: 12490 },
+  { quantity: 3, total: 17997 },
 ];
 const currencyBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const money = cents => currencyBRL.format(cents / 100);
@@ -17,7 +17,7 @@ function SaleArrow() {
 }
 
 function OfferScreen({ onSeeSales }) {
-  const active = useBlackActive();
+  const active = useHolidayActive();
   React.useEffect(() => {
     trackMetaEventOnce('ledebut_quiz_complete_tracked', 'CompleteRegistration', {
       content_name: 'Quiz Cachos Ledebut', content_category: 'quiz', product: 'Cachos 1L',
@@ -29,19 +29,19 @@ function OfferScreen({ onSeeSales }) {
       <TopBar progress={100} />
       <section className="sale-wrap sale-unlocked" aria-labelledby="unlocked-title">
         <div className="sale-unlocked-copy">
-          <span className="sale-label">{active ? 'Black Friday Ledebut' : 'Seu resultado'}</span>
-          <h1 id="unlocked-title">{active ? 'Sua oferta Black está liberada.' : 'Conheça o Creme Cachos 1 L.'}</h1>
+          <span className="sale-label">{active ? 'Natal Ledebut' : 'Seu resultado'}</span>
+          <h1 id="unlocked-title">{active ? 'Sua oferta de Natal está liberada.' : 'Conheça o Creme Cachos 1 L.'}</h1>
           <p className="sale-intro">O Creme de Pentear Cachos 1 L ajuda a definir os fios e controlar o frizz na finalização.</p>
           {active && (
             <p className="sale-unit-promo">
               <strong>{money(lowestUnitPrice)} por frasco</strong>
-              <span>na opção com 3 unidades de 1 litro</span>
+              <span>a partir de 3 frascos de 1 litro</span>
             </p>
           )}
           <button type="button" className="sale-cta" data-choose-quantity="" onClick={onSeeSales}>
             {active ? 'Escolher minha quantidade' : 'Ver opções de compra'} <SaleArrow />
           </button>
-          {active && <p className="sale-deadline">Até 00h de 05/12, horário de Brasília.</p>}
+          {active && <p className="sale-deadline">Até 25/12 às 23h59, horário de Brasília.</p>}
         </div>
         <div className="sale-demo">
           <video controls playsInline preload="none" poster="public/photo5-800.webp" src="public/video1.mp4" aria-label="Vídeo de apresentação do Creme Cachos 1 L" />
@@ -91,7 +91,7 @@ function RoutineVideo() {
 }
 
 function SalesPage({ onBack }) {
-  const active = useBlackActive();
+  const active = useHolidayActive();
   const [picked, setPicked] = React.useState(3);
   const offer = CACHOS_OFFERS.find(option => option.quantity === picked);
   const checkout = active ? appendTrackingParams(CACHOS_CHECKOUT + ':' + picked) : null;
@@ -121,8 +121,8 @@ function SalesPage({ onBack }) {
           {active ? (
             <section className="sale-order" aria-labelledby="quantity-title" id="oferta-section">
               <div className="sale-campaign-line">
-                <span className="sale-label">Black Friday Ledebut</span>
-                <span>Até 00h de 05/12 (Brasília)</span>
+                <span className="sale-label">Natal Ledebut</span>
+                <span>Até 25/12 às 23h59 (Brasília)</span>
               </div>
               <fieldset>
                 <legend id="quantity-title">Escolha a quantidade</legend>

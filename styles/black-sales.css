@@ -1,8 +1,8 @@
 .sale-screen {
-  --sale-ink: #14110f;
-  --sale-paper: #fbf7ef;
+  --sale-ink: #49152a;
+  --sale-paper: #fffaf4;
   --sale-ivory: #fff4df;
-  --sale-orange: #ff691f;
+  --sale-orange: #f5d694;
   --sale-copy: #50463e;
   --sale-line: #d5cabc;
   color: var(--sale-ink);
@@ -57,7 +57,7 @@
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.sale-hero .sale-hero-category { color: #ffad7c; }
+.sale-hero .sale-hero-category { color: #f7dba1; }
 .sale-hero h1 {
   margin: 5px 0 7px;
   font-size: clamp(2.25rem, 7.5vw, 4.5rem);
@@ -101,7 +101,7 @@
 .sale-option:hover { border-color: #8e7866; }
 .sale-option.is-selected {
   border-color: var(--sale-ink);
-  background: #fff1df;
+  background: #fcf0ed;
   box-shadow: inset 0 0 0 1px var(--sale-ink);
 }
 .sale-option:has(input:focus-visible) { outline: 3px solid #884006; outline-offset: 2px; }
@@ -114,7 +114,7 @@
   line-height: 1.4;
 }
 .sale-discount {
-  color: #853000;
+  color: #75173b;
   font-size: .75rem;
   line-height: 1.3;
   font-weight: 800;
@@ -131,7 +131,7 @@
   margin: 10px 0;
   border-left: 3px solid var(--sale-orange);
   padding: 7px 10px;
-  background: #ffead4;
+  background: #f8ecdd;
   font-size: .84rem;
   line-height: 1.45;
 }
@@ -154,8 +154,8 @@
   text-align: left;
   text-decoration: none;
 }
-.sale-cta:hover { background: #ff854d; }
-.sale-cta:active { background: #fb6015; }
+.sale-cta:hover { background: #ffe3ac; }
+.sale-cta:active { background: #ebc47a; }
 .sale-screen :is(a, button, summary, video):focus-visible { outline: 3px solid #884006; outline-offset: 3px; }
 .sale-arrow { font-size: 1.35em; line-height: 1; }
 .sale-order .sale-terms, .sale-unlocked-copy .sale-deadline, .sale-demo p {
@@ -220,7 +220,7 @@
   margin: 18px 0;
   padding: 10px 12px;
   border-left: 4px solid var(--sale-orange);
-  background: #ffead4;
+  background: #f8ecdd;
   line-height: 1.45;
 }
 .sale-unit-promo strong { font-size: 1.08rem; }

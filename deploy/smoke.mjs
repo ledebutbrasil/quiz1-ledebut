@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.QUIZ_BASE_URL || 'http://127.0.0.1:8080');
-const activeTime = new Date('2026-11-28T12:00:00-03:00');
-const end = Date.parse('2026-12-05T00:00:00-03:00');
-const campaignURL = '/?utm_source=meta&utm_campaign=black-quiz-ci&fbclid=teste-ci';
+const activeTime = new Date('2026-12-09T12:00:00-03:00');
+const end = Date.parse('2026-12-26T00:00:00-03:00');
+const campaignURL = '/?utm_source=meta&utm_campaign=natal-quiz-ci&fbclid=teste-ci';
 const productURL = 'https://ledebut.com.br/products/cachos-creme-de-pentear-1l-copy';
 const checkoutRoot = 'https://seguro.ledebut.com.br/r/4VIS42E627:';
 const offers = [
-  { qty: 1, total: '58,70', unit: '58,70', old: '110,00', value: 58.70 },
-  { qty: 2, total: '106,80', unit: '53,40', old: '220,00', value: 106.80 },
-  { qty: 3, total: '157,89', unit: '52,63', old: '330,00', value: 157.89 },
+  { qty: 1, total: '64,94', unit: '64,94', old: '110,00', value: 64.94 },
+  { qty: 2, total: '124,90', unit: '62,45', old: '220,00', value: 124.90 },
+  { qty: 3, total: '179,97', unit: '59,99', old: '330,00', value: 179.97 },
 ];
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -87,7 +87,7 @@ async function checkScrollingRibbon(page) {
 
 async function followQuiz(page) {
   await goTo(page, campaignURL);
-  await page.getByText(/no final.*oferta black/i).first().waitFor();
+  await page.getByText(/no final.*oferta de natal/i).first().waitFor();
   await checkScrollingRibbon(page);
   await page.getByRole('button', { name: 'Começar o quiz' }).click();
   const answers = [/^Crespo/i, /^Fino/i, /^Todos os dias/i, /^Frizz/i];
@@ -109,7 +109,7 @@ async function followQuiz(page) {
   assert.match(await profile.innerText(), /crespo/i);
   assert.match(await profile.innerText(), /fino/i);
   await checkLayout(page);
-  await page.getByRole('button', { name: 'Ver minha oferta Black' }).click();
+  await page.getByRole('button', { name: 'Ver minha oferta de Natal' }).click();
   await page.waitForURL('**/oferta');
   await checkLayout(page);
   await page.getByRole('button', { name: 'Escolher minha quantidade' }).first().click();
@@ -144,7 +144,7 @@ async function checkOffers(page) {
     const target = new URL(checkoutClicks.at(-1));
     assert.equal(target.origin + target.pathname, checkoutRoot + qty);
     assert.equal(target.searchParams.get('utm_source'), 'meta');
-    assert.equal(target.searchParams.get('utm_campaign'), 'black-quiz-ci');
+    assert.equal(target.searchParams.get('utm_campaign'), 'natal-quiz-ci');
     assert.equal(target.searchParams.get('fbclid'), 'teste-ci');
     const event = events.at(-1)[2];
     assert.equal(event.variant, qty + 'un');
@@ -162,7 +162,7 @@ async function checkExpired(page) {
   assert.equal(await page.getByRole('radio').count(), 0);
   assert.equal(await page.locator('a[data-checkout]').count(), 0);
   assert.equal(await page.locator('.black-ribbon').count(), 0);
-  assert.doesNotMatch(await page.locator('#root').innerText(), /58,70|106,80|157,89|black friday/i);
+  assert.doesNotMatch(await page.locator('#root').innerText(), /64,94|124,90|179,97|oferta de natal|black friday/i);
 }
 
 try {
@@ -206,7 +206,7 @@ try {
   await checkExpired(desktop);
   await goTo(desktop, '/');
   await desktop.getByRole('button', { name: 'Começar o quiz' }).waitFor();
-  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta black|black friday/i);
+  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta de natal|oferta black|black friday/i);
   await desktop.context().close();
   assert.deepEqual(errors, []);
   console.log('Quiz, layout, três ofertas, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');
