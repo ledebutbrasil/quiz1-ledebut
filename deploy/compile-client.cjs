@@ -11,7 +11,7 @@ const runtime = ['react', 'react-dom'].map(name => {
 });
 
 // The application scripts share their components, routing and tracking functions.
-const sources = ['quiz-shared.js', 'quiz-screens.js', 'quiz-sales.js', 'quiz-app.js'];
+const sources = ['quiz-observation.js', 'quiz-shared.js', 'quiz-screens.js', 'quiz-sales.js', 'quiz-app.js'];
 const source = sources.map(name => readFileSync(join(root, name), 'utf8')).join('\n');
 const app = transform(source, {
   filename: 'quiz.jsx',
