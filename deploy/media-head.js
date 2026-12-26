@@ -15,7 +15,7 @@
   window.quizPhotoSources = quizPhotoSources;
 
   const images = {
-    '/': 'photo1', '/pergunta-1': 'photo4', '/pergunta-2': 'photo2',
+    '/pergunta-1': 'photo4', '/pergunta-2': 'photo2',
     '/pergunta-3': 'photo3', '/pergunta-4': 'photo7', '/resultado': 'photo5', '/comprar': 'photo5',
   };
   function preload(srcSet, sizes, media) {
@@ -31,6 +31,17 @@
   }
   const prepared = new Set();
   function preloadQuizPhoto(path) {
+    if (path === '/' && !prepared.has(path)) {
+      prepared.add(path);
+      const hero = document.createElement('link');
+      hero.rel = 'preload';
+      hero.as = 'image';
+      hero.type = 'image/webp';
+      hero.fetchPriority = 'high';
+      hero.href = 'public/verao-cachos.webp';
+      document.head.appendChild(hero);
+      return;
+    }
     if (!Object.prototype.hasOwnProperty.call(images, path) || prepared.has(path)) return;
     prepared.add(path);
     const candidates = quizPhotoSources('public/' + images[path] + '.webp', path === '/comprar' ? 'sales' : 'funnel');
