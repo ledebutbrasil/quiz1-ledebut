@@ -7,6 +7,12 @@ const end = Date.parse('2027-01-16T00:00:00-03:00');
 const campaignURL = '/?utm_source=meta&utm_campaign=verao-quiz-ci&utm_content=cachos-1l&fbclid=teste-ci';
 const productURL = 'https://ledebut.com.br/products/cachos-creme-de-pentear-1l-copy';
 const checkoutRoot = 'https://seguro.ledebut.com.br/r/4VIS42E627:';
+const extras = [
+  { key: 'shampoo', variant: '48975939043615', code: 'MV9JY0BNO2', regular: '39.99', price: 3694 },
+  { key: 'reparador', variant: '48975996223775', code: 'G463TA6VX6', regular: '49.9', price: 3990 },
+  { key: 'heal', variant: '50798127382815', code: '8RHSZKTNL4', regular: '69.94', price: 5999 },
+];
+const brl = cents => (cents / 100).toFixed(2).replace('.', ',');
 const offers = [
   { qty: 1, total: '59,99', unit: '59,99', old: '110,00', value: 59.99, percent: 45, saved: '50,01' },
   { qty: 2, total: '109,98', unit: '54,99', old: '220,00', value: 109.98, percent: 50, saved: '110,02' },
@@ -16,7 +22,7 @@ const offers = [
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const errors = [];
 
-async function openQuiz(viewport, options = {}) {
+async function openQuiz(viewport, options = {}, stock = 'available') {
   const page = await browser.newPage({ viewport, ...options });
   page.on('pageerror', error => errors.push(String(error)));
   const context = page.context();
@@ -25,6 +31,22 @@ async function openQuiz(viewport, options = {}) {
     if (url.origin === base.origin) {
       if (/\.mp4$/i.test(url.pathname)) errors.push('Vídeo solicitado antes da reprodução: ' + url.pathname);
       return route.continue();
+    }
+    if (url.href === 'https://bddf99-3.myshopify.com/api/2026-10/graphql.json') {
+      if (stock === 'offline') return route.abort();
+      const data = {};
+      for (const item of extras) {
+        const available = stock !== 'limited' || item.key !== 'shampoo';
+        const price = stock === 'limited' && item.key === 'heal' ? '72.00' : item.regular;
+        data[item.key] = {
+          availableForSale: available,
+          variants: { nodes: [{
+            id: 'gid://shopify/ProductVariant/' + item.variant, availableForSale: available,
+            price: { amount: price, currencyCode: 'BRL' },
+          }] },
+        };
+      }
+      return route.fulfill({ json: { data }, headers: { 'Access-Control-Allow-Origin': '*' } });
     }
     return route.abort();
   });
@@ -130,6 +152,8 @@ async function checkOffers(page) {
   const radios = page.getByRole('radio');
   await radios.first().waitFor({ state: 'attached' });
   assert.equal(await radios.count(), offers.length);
+  await page.locator('.sale-extras').waitFor();
+  assert.equal(await page.locator('.sale-extras input:checked').count(), 0);
   for (const { qty, total, unit, old, value, percent, saved } of offers) {
     const label = page.locator('label[for="qty-' + qty + '"]');
     const radio = page.locator('input[name="quiz-quantity"][value="' + qty + '"]');
@@ -163,12 +187,46 @@ async function checkOffers(page) {
   }
 }
 
+async function checkExtras(page) {
+  const boxes = page.getByRole('checkbox');
+  const cta = page.locator('a[data-checkout]');
+  assert.equal(await boxes.count(), 3);
+  for (const offer of offers) {
+    const radio = page.locator('#qty-' + offer.qty);
+    await radio.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await radio.check();
+    // Gray code visits all subsets with one change per step, then returns to no extras.
+    for (const mask of [0, 1, 3, 2, 6, 7, 5, 4, 0]) {
+      const chosen = extras.filter((extra, index) => mask & (1 << index));
+      for (let i = 0; i < extras.length; i++) {
+        const box = page.locator('input[name=extra][value=' + extras[i].key + ']');
+        if ((await box.isChecked()) === chosen.includes(extras[i])) continue;
+        await box.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await box.setChecked(chosen.includes(extras[i]));
+      }
+      const total = chosen.reduce((amount, extra) => amount + extra.price, Math.round(offer.value * 100));
+      const link = new URL(await cta.getAttribute('href'));
+      assert.equal(link.origin + link.pathname, checkoutRoot + offer.qty + chosen.map(e => ',' + e.code + ':1').join(''));
+      assert.equal(link.searchParams.get('utm_content'), 'cachos-1l');
+      assert.equal(link.searchParams.get('fbclid'), 'teste-ci');
+      assert.ok(normalize(await cta.innerText()).includes('R$ ' + brl(total)));
+      if (mask === 7) {
+        await cta.click();
+        const event = await page.evaluate(() => window.quizEvents.filter(e => e[1] === 'InitiateCheckout').at(-1)[2]);
+        assert.equal(event.value, total / 100);
+        assert.equal(event.num_items, offer.qty + 3);
+      }
+    }
+  }
+}
+
 async function checkExpired(page) {
   const shop = page.getByRole('link', { name: 'Ver preço na loja' });
   await shop.waitFor();
   const url = new URL(await shop.getAttribute('href'), base);
   assert.equal(url.origin + url.pathname, productURL);
   assert.equal(await page.getByRole('radio').count(), 0);
+  assert.equal(await page.getByRole('checkbox').count(), 0);
   assert.equal(await page.locator('a[data-checkout]').count(), 0);
   assert.equal(await page.locator('.black-ribbon').count(), 0);
   assert.doesNotMatch(await page.locator('#root').innerText(), /59,99|109,98|158,97|52,99|54,99|oferta de verão|natal|black friday/i);
@@ -178,6 +236,7 @@ try {
   const mobile = await openQuiz({ width: 390, height: 844 });
   await followQuiz(mobile);
   await checkOffers(mobile);
+  await checkExtras(mobile);
   for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
     await mobile.setViewportSize(viewport);
     await checkLayout(mobile);
@@ -191,9 +250,22 @@ try {
   assert.equal(directCheckout.searchParams.has('fbclid'), false, 'Não reutilizar o clique da visita anterior');
   await mobile.context().close();
 
+  for (const condition of ['limited', 'offline']) {
+    const fallback = await openQuiz({ width: 360, height: 740 }, {}, condition);
+    const settled = fallback.waitForEvent(condition === 'offline' ? 'requestfailed' : 'requestfinished',
+      request => request.url().includes('myshopify.com/api/'));
+    await goTo(fallback, '/comprar');
+    await settled;
+    if (condition === 'limited') await fallback.getByRole('checkbox', { name: /Reparador/ }).waitFor();
+    assert.equal(await fallback.getByRole('checkbox').count(), condition === 'limited' ? 1 : 0);
+    assert.equal(await fallback.locator('a[data-checkout]').getAttribute('href'), checkoutRoot + '3');
+    await fallback.context().close();
+  }
+
   const desktop = await openQuiz({ width: 1440, height: 900 });
   await followQuiz(desktop);
   await checkOffers(desktop);
+  await checkExtras(desktop);
   const ribbon = desktop.locator('.black-ribbon');
   const timer = ribbon.getByRole('timer');
   await desktop.emulateMedia({ reducedMotion: 'reduce' });
@@ -218,7 +290,7 @@ try {
   assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta de verão|verão ledebut|natal|oferta black|black friday/i);
   await desktop.context().close();
   assert.deepEqual(errors, []);
-  console.log('Quiz, layout, três ofertas, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');
+  console.log('Quiz, layout, 24 combinações, estoque, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');
 } finally {
   await browser.close();
 }

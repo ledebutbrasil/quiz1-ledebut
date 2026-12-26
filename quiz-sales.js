@@ -12,6 +12,109 @@ const money = cents => currencyBRL.format(cents / 100);
 const bottles = quantity => quantity === 1 ? '1 frasco' : quantity + ' frascos';
 const lowestUnitPrice = CACHOS_OFFERS[2].total / CACHOS_OFFERS[2].quantity;
 
+// The Yampi promotion applies to one unit of each extra, independently of the cream tier.
+const CACHOS_EXTRAS = [
+  {
+    key: 'shampoo', label: 'Shampoo Cachos', detail: 'Limpeza suave · 300 ml',
+    handle: 'cachos-shampoo-co-wash-300ml-copy', variant: '48975939043615',
+    checkout: 'MV9JY0BNO2', original: 3999, price: 3694, photo: 'public/complemento-shampoo.png',
+  },
+  {
+    key: 'reparador', label: 'Reparador de Pontas', detail: 'Brilho · 50 ml',
+    handle: 'reparador-de-pontas-50ml-copy', variant: '48975996223775',
+    checkout: 'G463TA6VX6', original: 4990, price: 3990, photo: 'public/complemento-reparador.png',
+  },
+  {
+    key: 'heal', label: 'Mask Heal', detail: 'Argila rosa · 500 g',
+    handle: 'mask-heal-ledebut-500g', variant: '50798127382815',
+    checkout: '8RHSZKTNL4', original: 6994, price: 5999, photo: 'public/complemento-heal.png',
+  },
+];
+
+// One public Storefront request. No visitor identifiers, checkout data or credentials.
+const extraQuery = 'query QuizCachos @inContext(country:BR) {' + CACHOS_EXTRAS.map(extra =>
+  extra.key + ':product(handle:"' + extra.handle + '"){availableForSale variants(first:1){nodes{id availableForSale price{amount currencyCode}}}}'
+).join(' ') + '}';
+
+function useCachosExtras(active) {
+  const [state, setState] = React.useState({ choices: [], selected: [], removed: false });
+  React.useEffect(() => {
+    if (!active) return;
+    let controller, timer, lastCheck = 0;
+    const refresh = async () => {
+      if (Date.now() - lastCheck < 60000 || !remainingSeconds() || document.hidden) return;
+      lastCheck = Date.now();
+      controller = new AbortController();
+      let choices = [];
+      timer = setTimeout(() => controller.abort(), 4500);
+      try {
+        const response = await fetch('https://bddf99-3.myshopify.com/api/2026-10/graphql.json', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+          body: JSON.stringify({ query: extraQuery }), signal: controller.signal,
+        });
+        if (response.ok) {
+          const { data } = await response.json();
+          choices = CACHOS_EXTRAS.filter(extra => {
+            const product = data?.[extra.key];
+            const variant = product?.variants?.nodes?.[0];
+            return product?.availableForSale && variant?.availableForSale &&
+              variant.id === 'gid://shopify/ProductVariant/' + extra.variant &&
+              variant.price?.currencyCode === 'BRL' && Math.round(Number(variant.price.amount) * 100) === extra.original;
+          });
+        }
+      } catch { /* Leave the main purchase usable when the stock check fails. */ }
+      finally { clearTimeout(timer); }
+      if (closed) return;
+      setState(previous => {
+        const selected = previous.selected.filter(item => choices.includes(item));
+        return { choices, selected, removed: previous.removed || selected.length !== previous.selected.length };
+      });
+    };
+    let closed = false;
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, [active]);
+  const toggle = extra => setState(previous => ({
+    choices: previous.choices,
+    selected: previous.choices.filter(item => item === extra ? !previous.selected.includes(item) : previous.selected.includes(item)),
+    removed: false,
+  }));
+  return { ...state, toggle };
+}
+
+function ExtraOptions({ choices, selected, toggle }) {
+  if (!choices.length) return null;
+  return <fieldset className="sale-extras">
+    <legend>Complete sua rotina <small>(opcional)</small></legend>
+    <p>Com o Cachos 1 L, você paga menos em uma unidade de cada adicional.</p>
+    {choices.map(extra => (
+      <label key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
+        <input type="checkbox" name="extra" value={extra.key} checked={selected.includes(extra)}
+          onChange={() => toggle(extra)} />
+        <img alt="" src={extra.photo} width="54" height="54" decoding="async" />
+        <span className="sale-extra-name">
+          <strong>{extra.label}</strong>
+          <small>{extra.detail}</small>
+        </span>
+        <span className="sale-extra-price">
+          <del>{money(extra.original)}</del>
+          <strong>+ {money(extra.price)}</strong>
+          <small>Poupe {money(extra.original - extra.price)}</small>
+        </span>
+      </label>
+    ))}
+  </fieldset>;
+}
+
 function SaleArrow() {
   return <span aria-hidden="true" className="sale-arrow">→</span>;
 }
@@ -94,7 +197,11 @@ function SalesPage({ onBack }) {
   const active = useHolidayActive();
   const [picked, setPicked] = React.useState(3);
   const offer = CACHOS_OFFERS.find(option => option.quantity === picked);
-  const checkout = active ? appendTrackingParams(CACHOS_CHECKOUT + ':' + picked) : null;
+  const { choices, selected, toggle, removed } = useCachosExtras(active);
+  const total = selected.reduce((sum, extra) => sum + extra.price, offer.total);
+  const extraSavings = selected.reduce((sum, extra) => sum + extra.original - extra.price, 0);
+  const extraCodes = selected.map(extra => ',' + extra.checkout + ':1').join('');
+  const checkout = active ? appendTrackingParams(CACHOS_CHECKOUT + ':' + picked + extraCodes) : null;
 
   const trackCheckout = event => {
     // A suspended tab can outlive the countdown. Never start an expired offer.
@@ -108,8 +215,8 @@ function SalesPage({ onBack }) {
       content_category: 'quiz',
       variant: picked + 'un',
       currency: 'BRL',
-      value: offer.total / 100,
-      num_items: picked,
+      value: total / 100,
+      num_items: picked + selected.length,
     });
   };
 
@@ -141,12 +248,19 @@ function SalesPage({ onBack }) {
                   ))}
                 </div>
               </fieldset>
-              <p className="sale-savings" aria-live="polite">
-                Você economiza <strong>{money(LIST_PRICE_CENTS * picked - offer.total)}</strong> com {bottles(picked)}.
-              </p>
-              <a className="sale-cta" data-checkout="" href={checkout} target="_blank" rel="noopener" onClick={trackCheckout}>
-                Comprar {bottles(picked)} por {money(offer.total)} <SaleArrow />
-              </a>
+              <ExtraOptions choices={choices} selected={selected} toggle={toggle} />
+              <div className="sale-purchase">
+                {removed && <p className="sale-change" role="status">Um adicional ficou indisponível. Confira o novo total.</p>}
+                <div aria-live="polite" aria-atomic="true">
+                  <p className="sale-savings">
+                    <span>{bottles(picked)}{selected.length > 0 && (' + ' + selected.length + (selected.length === 1 ? ' adicional' : ' adicionais'))}</span>
+                    <strong>Economia de {money(LIST_PRICE_CENTS * picked - offer.total + extraSavings)}</strong>
+                  </p>
+                  <a className="sale-cta" data-checkout="" href={checkout} target="_blank" rel="noopener" onClick={trackCheckout}>
+                    Comprar {selected.length ? 'por' : bottles(picked) + ' por'} {money(total)} <SaleArrow />
+                  </a>
+                </div>
+              </div>
               <p className="sale-terms">Frete e formas de pagamento no checkout da Ledebut.</p>
             </section>
           ) : (
