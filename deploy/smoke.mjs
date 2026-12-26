@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.QUIZ_BASE_URL || 'http://127.0.0.1:8080');
-const activeTime = new Date('2026-12-09T12:00:00-03:00');
-const end = Date.parse('2026-12-26T00:00:00-03:00');
-const campaignURL = '/?utm_source=meta&utm_campaign=natal-quiz-ci&fbclid=teste-ci';
+const activeTime = new Date('2026-12-26T12:00:00-03:00');
+const end = Date.parse('2027-01-16T00:00:00-03:00');
+const campaignURL = '/?utm_source=meta&utm_campaign=verao-quiz-ci&utm_content=cachos-1l&fbclid=teste-ci';
 const productURL = 'https://ledebut.com.br/products/cachos-creme-de-pentear-1l-copy';
 const checkoutRoot = 'https://seguro.ledebut.com.br/r/4VIS42E627:';
 const offers = [
-  { qty: 1, total: '64,94', unit: '64,94', old: '110,00', value: 64.94 },
-  { qty: 2, total: '124,90', unit: '62,45', old: '220,00', value: 124.90 },
-  { qty: 3, total: '179,97', unit: '59,99', old: '330,00', value: 179.97 },
+  { qty: 1, total: '59,99', unit: '59,99', old: '110,00', value: 59.99, percent: 45, saved: '50,01' },
+  { qty: 2, total: '109,98', unit: '54,99', old: '220,00', value: 109.98, percent: 50, saved: '110,02' },
+  { qty: 3, total: '158,97', unit: '52,99', old: '330,00', value: 158.97, percent: 52, saved: '171,03' },
 ];
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -87,7 +87,11 @@ async function checkScrollingRibbon(page) {
 
 async function followQuiz(page) {
   await goTo(page, campaignURL);
-  await page.getByText(/no final.*oferta de natal/i).first().waitFor();
+  await page.getByText(/no final.*oferta de verão/i).first().waitFor();
+  const cover = page.locator('.funnel-cover img');
+  await cover.evaluate(img => img.decode());
+  assert.ok((await cover.getAttribute('src')).endsWith('/verao-cachos.webp'));
+  assert.doesNotMatch(await page.locator('#root').innerText(), /natal|black friday/i);
   await checkScrollingRibbon(page);
   await page.getByRole('button', { name: 'Começar o quiz' }).click();
   const answers = [/^Crespo/i, /^Fino/i, /^Todos os dias/i, /^Frizz/i];
@@ -109,8 +113,10 @@ async function followQuiz(page) {
   assert.match(await profile.innerText(), /crespo/i);
   assert.match(await profile.innerText(), /fino/i);
   await checkLayout(page);
-  await page.getByRole('button', { name: 'Ver minha oferta de Natal' }).click();
+  await page.getByRole('button', { name: 'Ver minha oferta de Verão' }).click();
   await page.waitForURL('**/oferta');
+  await page.getByText(/52,99 por frasco/).waitFor();
+  assert.match(await page.locator('.sale-deadline').innerText(), /15\/01 às 23h59/);
   await checkLayout(page);
   await page.getByRole('button', { name: 'Escolher minha quantidade' }).first().click();
   await page.waitForURL('**/comprar');
@@ -124,14 +130,16 @@ async function checkOffers(page) {
   const radios = page.getByRole('radio');
   await radios.first().waitFor({ state: 'attached' });
   assert.equal(await radios.count(), offers.length);
-  for (const { qty, total, unit, old, value } of offers) {
+  for (const { qty, total, unit, old, value, percent, saved } of offers) {
     const label = page.locator('label[for="qty-' + qty + '"]');
     const radio = page.locator('input[name="quiz-quantity"][value="' + qty + '"]');
     assert.ok(normalize(await label.locator('del').innerText()).includes('R$ ' + old));
     assert.ok(normalize(await label.locator('[data-total]').innerText()).includes('R$ ' + total));
     assert.ok(normalize(await label.locator('[data-unit]').innerText()).includes('R$ ' + unit));
+    assert.ok((await label.locator('.sale-discount').innerText()).startsWith(percent + '% OFF'));
     await label.click();
     assert.equal(await radio.isChecked(), true);
+    assert.ok(normalize(await page.locator('.sale-savings').innerText()).includes('R$ ' + saved));
     const cta = page.getByRole('link', { name: new RegExp('Comprar ' + qty + ' frasco', 'i') });
     assert.ok(normalize(await cta.innerText()).includes('R$ ' + total));
     await cta.click();
@@ -144,7 +152,8 @@ async function checkOffers(page) {
     const target = new URL(checkoutClicks.at(-1));
     assert.equal(target.origin + target.pathname, checkoutRoot + qty);
     assert.equal(target.searchParams.get('utm_source'), 'meta');
-    assert.equal(target.searchParams.get('utm_campaign'), 'natal-quiz-ci');
+    assert.equal(target.searchParams.get('utm_campaign'), 'verao-quiz-ci');
+    assert.equal(target.searchParams.get('utm_content'), 'cachos-1l');
     assert.equal(target.searchParams.get('fbclid'), 'teste-ci');
     const event = events.at(-1)[2];
     assert.equal(event.variant, qty + 'un');
@@ -162,7 +171,7 @@ async function checkExpired(page) {
   assert.equal(await page.getByRole('radio').count(), 0);
   assert.equal(await page.locator('a[data-checkout]').count(), 0);
   assert.equal(await page.locator('.black-ribbon').count(), 0);
-  assert.doesNotMatch(await page.locator('#root').innerText(), /64,94|124,90|179,97|oferta de natal|black friday/i);
+  assert.doesNotMatch(await page.locator('#root').innerText(), /59,99|109,98|158,97|52,99|54,99|oferta de verão|natal|black friday/i);
 }
 
 try {
@@ -206,7 +215,7 @@ try {
   await checkExpired(desktop);
   await goTo(desktop, '/');
   await desktop.getByRole('button', { name: 'Começar o quiz' }).waitFor();
-  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta de natal|oferta black|black friday/i);
+  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta de verão|verão ledebut|natal|oferta black|black friday/i);
   await desktop.context().close();
   assert.deepEqual(errors, []);
   console.log('Quiz, layout, três ofertas, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');

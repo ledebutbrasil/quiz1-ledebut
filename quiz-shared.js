@@ -1,9 +1,9 @@
 // All visitors see the same campaign deadline, including after a refresh.
-const CHRISTMAS_START = Date.parse('2026-12-05T00:00:00-03:00');
-const CHRISTMAS_END = Date.parse('2026-12-26T00:00:00-03:00');
+const CAMPAIGN_START = Date.parse('2026-12-26T00:00:00-03:00');
+const CAMPAIGN_END = Date.parse('2027-01-16T00:00:00-03:00');
 const HolidayContext = React.createContext(false);
 const HolidaySeconds = React.createContext(0);
-const remainingSeconds = (now = Date.now()) => now < CHRISTMAS_START ? 0 : Math.max(0, Math.ceil((CHRISTMAS_END - now) / 1000));
+const remainingSeconds = (now = Date.now()) => now < CAMPAIGN_START ? 0 : Math.max(0, Math.ceil((CAMPAIGN_END - now) / 1000));
 const useHolidayActive = () => React.useContext(HolidayContext);
 
 function HolidayCampaign({ children }) {
@@ -14,8 +14,8 @@ function HolidayCampaign({ children }) {
       clearTimeout(timer);
       const now = Date.now();
       setSeconds(remainingSeconds(now));
-      if (now < CHRISTMAS_START) timer = setTimeout(tick, Math.min(CHRISTMAS_START - now, 60000));
-      else if (now < CHRISTMAS_END) timer = setTimeout(tick, (CHRISTMAS_END - now) % 1000 || 1000);
+      if (now < CAMPAIGN_START) timer = setTimeout(tick, Math.min(CAMPAIGN_START - now, 60000));
+      else if (now < CAMPAIGN_END) timer = setTimeout(tick, (CAMPAIGN_END - now) % 1000 || 1000);
     }
     tick();
     document.addEventListener('visibilitychange', tick);
@@ -39,7 +39,7 @@ function HolidayClock() {
     parts[i] + ' ' + unit + (parts[i] === 1 ? '' : 's')
   );
   return <span className="black-clock">
-    <span className="black-clock-label" aria-hidden="true">Natal Ledebut<br />termina em</span>
+    <span className="black-clock-label" aria-hidden="true">Oferta de Verão<br />termina em</span>
     <time role="timer" aria-live="off" aria-label={'Tempo restante: ' + spoken.slice(0, 3).join(', ') + ' e ' + spoken[3]}>
       {parts.map((part, i) => <span className="black-unit" key={labels[i]} aria-hidden="true">
         <b>{String(part).padStart(2, '0')}</b>
@@ -52,10 +52,10 @@ function HolidayClock() {
 function HolidayRibbon({ step }) {
   if (!useHolidayActive()) return null;
   const unlocked = step === 'sales' || step === 'offer' || step === 'result';
-  const message = unlocked ? 'Escolha sua quantidade de Creme Cachos 1 L' : 'Conclua o quiz e descubra a oferta de Natal';
-  const messages = [message, 'Preços de Natal até 25/12'];
-  return <aside className="black-ribbon" aria-label="Natal Ledebut">
-    <span className="sr-only">A oferta termina no fim de 25 de dezembro, horário de Brasília.</span>
+  const message = unlocked ? 'Mais Cachos. Menos por litro.' : 'Ano novo, cachos novos';
+  const messages = [message, 'Ofertas de Verão até 15/01'];
+  return <aside className="black-ribbon" aria-label="Ofertas de Verão Ledebut">
+    <span className="sr-only">A oferta termina no fim de 15 de janeiro de 2027, horário de Brasília.</span>
     <div className="black-window">
       <div className="black-track">
         {[0, 1].map(group => <div className="black-group" key={group} aria-hidden={group === 1 || undefined}>

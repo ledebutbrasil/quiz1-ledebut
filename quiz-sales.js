@@ -3,9 +3,9 @@ const CACHOS_STORE_URL = 'https://ledebut.com.br/products/cachos-creme-de-pentea
 const CACHOS_CHECKOUT = 'https://seguro.ledebut.com.br/r/4VIS42E627';
 const LIST_PRICE_CENTS = 11000;
 const CACHOS_OFFERS = [
-  { quantity: 1, total: 6494 },
-  { quantity: 2, total: 12490 },
-  { quantity: 3, total: 17997 },
+  { quantity: 1, total: 5999 },
+  { quantity: 2, total: 10998 },
+  { quantity: 3, total: 15897 },
 ];
 const currencyBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const money = cents => currencyBRL.format(cents / 100);
@@ -29,8 +29,8 @@ function OfferScreen({ onSeeSales }) {
       <TopBar progress={100} />
       <section className="sale-wrap sale-unlocked" aria-labelledby="unlocked-title">
         <div className="sale-unlocked-copy">
-          <span className="sale-label">{active ? 'Natal Ledebut' : 'Seu resultado'}</span>
-          <h1 id="unlocked-title">{active ? 'Sua oferta de Natal está liberada.' : 'Conheça o Creme Cachos 1 L.'}</h1>
+          <span className="sale-label">{active ? 'Oferta de Verão' : 'Seu resultado'}</span>
+          <h1 id="unlocked-title">{active ? <>Mais Cachos. <em>Menos por litro.</em></> : 'Conheça o Creme Cachos 1 L.'}</h1>
           <p className="sale-intro">O Creme de Pentear Cachos 1 L ajuda a definir os fios e controlar o frizz na finalização.</p>
           {active && (
             <p className="sale-unit-promo">
@@ -41,7 +41,7 @@ function OfferScreen({ onSeeSales }) {
           <button type="button" className="sale-cta" data-choose-quantity="" onClick={onSeeSales}>
             {active ? 'Escolher minha quantidade' : 'Ver opções de compra'} <SaleArrow />
           </button>
-          {active && <p className="sale-deadline">Até 25/12 às 23h59, horário de Brasília.</p>}
+          {active && <p className="sale-deadline">Até 15/01 às 23h59, horário de Brasília.</p>}
         </div>
         <div className="sale-demo">
           <video controls playsInline preload="none" poster="public/photo5-800.webp" src="public/video1.mp4" aria-label="Vídeo de apresentação do Creme Cachos 1 L" />
@@ -61,7 +61,7 @@ function QuantityOption({ offer, selected, onSelect }) {
       <span className="sale-option-info">
         <strong>{bottles(quantity)}</strong>
         <span data-unit="">{money(total / quantity)} por frasco</span>
-        <span className="sale-discount">{Math.round(100 * (1 - total / (LIST_PRICE_CENTS * quantity)))}% OFF{quantity === 3 && <span className="sale-best"> · Menor preço por frasco</span>}</span>
+        <span className="sale-discount">{Math.round(100 * (1 - total / (LIST_PRICE_CENTS * quantity)))}% OFF{quantity === 3 && <span className="sale-best"> · Melhor preço</span>}</span>
       </span>
       <span className="sale-prices">
         <span className="sale-old">De <del>{money(LIST_PRICE_CENTS * quantity)}</del></span>
@@ -96,14 +96,22 @@ function SalesPage({ onBack }) {
   const offer = CACHOS_OFFERS.find(option => option.quantity === picked);
   const checkout = active ? appendTrackingParams(CACHOS_CHECKOUT + ':' + picked) : null;
 
-  const trackCheckout = () => trackMetaEvent('InitiateCheckout', {
-    content_name: 'Cachos 1L',
-    content_category: 'quiz',
-    variant: picked + 'un',
-    currency: 'BRL',
-    value: offer.total / 100,
-    num_items: picked,
-  });
+  const trackCheckout = event => {
+    // A suspended tab can outlive the countdown. Never start an expired offer.
+    if (!remainingSeconds()) {
+      event.preventDefault();
+      window.location.assign(appendTrackingParams(CACHOS_STORE_URL));
+      return;
+    }
+    trackMetaEvent('InitiateCheckout', {
+      content_name: 'Cachos 1L',
+      content_category: 'quiz',
+      variant: picked + 'un',
+      currency: 'BRL',
+      value: offer.total / 100,
+      num_items: picked,
+    });
+  };
 
   return (
     <div className="sale-screen screen-enter">
@@ -121,8 +129,8 @@ function SalesPage({ onBack }) {
           {active ? (
             <section className="sale-order" aria-labelledby="quantity-title" id="oferta-section">
               <div className="sale-campaign-line">
-                <span className="sale-label">Natal Ledebut</span>
-                <span>Até 25/12 às 23h59 (Brasília)</span>
+                <span className="sale-label">Oferta de Verão</span>
+                <span>Até 15/01 às 23h59 (Brasília)</span>
               </div>
               <fieldset>
                 <legend id="quantity-title">Escolha a quantidade</legend>

@@ -2,16 +2,16 @@
 function WelcomeScreen({ onStart }) {
   const active = useHolidayActive();
   return (
-    <div className="funnel-screen">
+    <div className="funnel-screen welcome-screen">
       <TopBar />
       <main className="funnel-wrap funnel-welcome">
         <div className="funnel-intro">
-          <p className="funnel-kicker">Quiz de cachos</p>
-          <h1 tabIndex="-1">O que seus cachos pedem hoje?</h1>
+          <p className="funnel-kicker">{active ? 'Verão Ledebut' : 'Quiz de cachos'}</p>
+          <h1 tabIndex="-1">O que seus cachos <em>pedem hoje?</em></h1>
           <p className="funnel-lead">
             Responda a <strong>4 perguntas</strong> sobre seus fios e sua rotina.
             {active
-              ? <> No final, veja sua dica de finalização e a <strong>oferta de Natal</strong> do Creme Cachos 1 L.</>
+              ? <> No final, veja sua dica de finalização e a <strong>oferta de Verão</strong> do Creme Cachos 1 L.</>
               : <> No final, veja uma dica de finalização e conheça o Creme Cachos 1 L.</>}
           </p>
           <button type="button" className="btn-primary funnel-cta" onClick={onStart}>
@@ -19,7 +19,8 @@ function WelcomeScreen({ onStart }) {
           </button>
         </div>
         <div className="funnel-cover">
-          <QuizPhoto src="public/photo1.webp" alt="Modelo de cabelos cacheados com o frasco de Creme Cachos 1 L da Ledebut" />
+          <img src="public/verao-cachos.webp" width="1983" height="793" fetchPriority="high"
+            alt="Modelo cacheada com o Creme Cachos 1 L, babosa, coco e girassol" />
         </div>
       </main>
     </div>
@@ -115,7 +116,7 @@ function ResultScreen({ answers, onContinue }) {
             {profile.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}
           </dl>}
           <button type="button" className="btn-primary funnel-cta" onClick={onContinue}>
-            {active ? 'Ver minha oferta de Natal' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
+            {active ? 'Ver minha oferta de Verão' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="funnel-result-photo">
