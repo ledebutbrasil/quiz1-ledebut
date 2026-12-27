@@ -1,7 +1,7 @@
 // Main app: state machine for the quiz flow
 const { useState: useStateA, useEffect: useEffectA } = React;
 
-const STEPS = ['welcome', 'q1', 'q2', 'q3', 'q4', 'loading', 'result', 'offer', 'sales'];
+const STEPS = ['q1', 'q2', 'q3', 'q4', 'loading', 'result', 'sales'];
 
 const TRACKING_STORAGE_KEY = 'ledebut_tracking_params';
 let visitParams = window.location.search;
@@ -52,34 +52,38 @@ function trackMetaEventOnce(storageKey, eventName, params = {}, options = {}) {
 // One URL per screen, so Clarity (and the browser back/forward buttons) can
 // tell each step of the quiz apart as its own page.
 const STEP_PATHS = {
-  welcome: '/',
   q1: '/pergunta-1',
   q2: '/pergunta-2',
   q3: '/pergunta-3',
   q4: '/pergunta-4',
   loading: '/analisando',
   result: '/resultado',
-  offer: '/oferta',
   sales: '/comprar',
 };
 const PATH_STEPS = Object.fromEntries(Object.entries(STEP_PATHS).map(([k, v]) => [v, k]));
 
+// Keep existing ad URLs and bookmarks valid without adding an artificial Back step.
+PATH_STEPS['/'] = 'q1';
+PATH_STEPS['/oferta'] = 'sales';
+function currentQuizStep() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return Object.prototype.hasOwnProperty.call(PATH_STEPS, path) ? PATH_STEPS[path] : 'q1';
+}
+
 const STEP_TITLES = {
-  welcome: 'Quiz Cachos · Ledebut',
   q1: 'Pergunta 1 de 4 · Quiz Cachos',
   q2: 'Pergunta 2 de 4 · Quiz Cachos',
   q3: 'Pergunta 3 de 4 · Quiz Cachos',
   q4: 'Pergunta 4 de 4 · Quiz Cachos',
   loading: 'Analisando seu cabelo · Quiz Cachos',
   result: 'Seu resultado · Quiz Cachos',
-  offer: 'Oferta liberada · Quiz Cachos',
   sales: 'Garanta seu Creme Cachos · Ledebut',
 };
 
 function App() {
-  const [step, setStep] = useStateA(() => PATH_STEPS[window.location.pathname] || 'welcome');
+  const [step, setStep] = useStateA(currentQuizStep);
   const [answers, setAnswers] = useStateA(() => {
-    if (step !== 'welcome') {
+    if (step !== 'q1') {
       try {
         const saved = JSON.parse(localStorage.getItem('ledebut-quiz') || '{}');
         if (saved?.answers && typeof saved.answers === 'object') return saved.answers;
@@ -102,15 +106,15 @@ function App() {
   // Keep the URL (and Clarity's page tracking) in sync with the current screen.
   useEffectA(() => {
     const path = STEP_PATHS[step] || '/';
-    if (window.location.pathname !== path) {
-      if (window.location.pathname === STEP_PATHS.loading && step === 'result') {
+    if (currentQuizStep() !== step) {
+      if (currentQuizStep() === 'loading' && step === 'result') {
         // Back from the result returns to the last question, bypassing the transient screen.
         window.history.replaceState({ step, from: window.history.state?.from }, '', path);
       } else {
-        window.history.pushState({ step, from: PATH_STEPS[window.location.pathname] }, '', path);
+        window.history.pushState({ step, from: currentQuizStep() }, '', path);
       }
     }
-    document.title = STEP_TITLES[step] || STEP_TITLES.welcome;
+    document.title = STEP_TITLES[step] || STEP_TITLES.q1;
     if (typeof window.clarity === 'function') {
       window.clarity('set', 'quiz_step', step);
     }
@@ -119,8 +123,7 @@ function App() {
   // Support the browser's back/forward buttons.
   useEffectA(() => {
     const onPopState = () => {
-      const matched = PATH_STEPS[window.location.pathname];
-      if (matched) setStep(matched);
+      setStep(currentQuizStep());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -148,22 +151,40 @@ function App() {
     pendingAdvance.current = setTimeout(() => setStep(nextStep), 220);
   };
 
+  function openOffer() {
+    if (pendingAdvance.current !== null) return;
+    const completed = step === 'result' && ['curvatura', 'espessura', 'frequencia', 'incomodo'].every(k => answers[k]);
+    if (completed) {
+      trackMetaEventOnce('ledebut_quiz_complete_tracked', 'CompleteRegistration', {
+        content_name: 'Quiz Cachos Ledebut', content_category: 'quiz', product: 'Cachos 1L',
+      });
+    }
+    if (typeof window.clarity === 'function') {
+      window.clarity('event', completed ? 'quiz_offer_after_result' : 'quiz_offer_shortcut');
+      window.clarity('set', 'quiz_offer_from', step);
+    }
+    window.preloadQuizPhoto(STEP_PATHS.sales);
+    setStep('sales');
+  }
+
   const prev = () => {
-    const previous = STEPS[STEPS.indexOf(step) - 1];
+    const from = window.history.state?.from;
+    const previous = step === 'sales'
+      ? (['q1', 'q2', 'q3', 'q4', 'result'].includes(from) ? from : 'q1')
+      : STEPS[STEPS.indexOf(step) - 1];
     if (!previous) return;
     if (window.history.state?.from === previous) window.history.back();
     else setStep(previous);
   };
 
   function renderScreen() {
-    if (step === 'welcome') return <WelcomeScreen onStart={() => setStep('q1')} />;
-
     if (step === 'q1') return (
       <QuestionScreen
         progress={25}
-        onBack={prev}
+        subtitle="Receba sua dica de finalização em 4 perguntas."
+        onOffer={openOffer}
         eyebrow="Pergunta 1 de 4"
-        title="Qual é o seu tipo de curvatura?"
+        title="Como é o seu cabelo?"
         imgLabel="mulheres com cabelos cacheados, crespos e ondulados"
         imgSrc="public/photo4.webp"
         value={answers.curvatura}
@@ -182,6 +203,7 @@ function App() {
       <QuestionScreen
         progress={50}
         onBack={prev}
+        onOffer={openOffer}
         eyebrow="Pergunta 2 de 4"
         title="Seu fio é mais fino ou mais grosso?"
         imgLabel="close em cabelo cacheado com uma mão segurando uma mecha"
@@ -190,8 +212,8 @@ function App() {
         onPick={(v) => setAnswer('espessura', v)}
         options={[
           { value: 'fino', label: 'Fino', sub: 'pesa fácil com produto' },
-          { value: 'medio', label: 'Médio', sub: 'aguenta bem cremes leves' },
-          { value: 'grosso', label: 'Grosso', sub: 'aguenta mais cremes e produtos' },
+          { value: 'medio', label: 'Médio', sub: 'se dá bem com cremes leves' },
+          { value: 'grosso', label: 'Grosso', sub: 'costuma precisar de mais creme' },
         ]}
       />
     );
@@ -200,6 +222,7 @@ function App() {
       <QuestionScreen
         progress={75}
         onBack={prev}
+        onOffer={openOffer}
         eyebrow="Pergunta 3 de 4"
         title="Quantas vezes por semana você lava o cabelo?"
         subtitle="Pense em uma semana típica da sua rotina."
@@ -219,8 +242,9 @@ function App() {
       <QuestionScreen
         progress={100}
         onBack={prev}
+        onOffer={openOffer}
         eyebrow="Pergunta 4 de 4"
-        title="O que te incomoda hoje no seu cabelo?"
+        title="O que você quer melhorar?"
         imgLabel="Mulher tocando os cabelos cacheados"
         imgSrc="public/photo7.webp"
         value={answers.incomodo}
@@ -235,8 +259,7 @@ function App() {
     );
 
     if (step === 'loading') return <LoadingScreen onDone={() => setStep('result')} />;
-    if (step === 'result')  return <ResultScreen answers={answers} onContinue={() => setStep('offer')} />;
-    if (step === 'offer')   return <OfferScreen onSeeSales={() => setStep('sales')} />;
+    if (step === 'result')  return <ResultScreen answers={answers} onBack={prev} onContinue={openOffer} />;
     if (step === 'sales')   return <SalesPage onBack={prev} />;
 
     return null;

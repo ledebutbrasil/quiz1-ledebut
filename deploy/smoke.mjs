@@ -107,18 +107,79 @@ async function checkScrollingRibbon(page) {
   await checkLayout(page);
 }
 
+const quizCompletions = page => page.evaluate(() =>
+  window.quizEvents.filter(e => e[1] === 'CompleteRegistration').length);
+
+async function checkFirstQuestion(page) {
+  await page.getByRole('button', { name: /^Crespo/i }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Começar o quiz' }).count(), 0);
+  assert.equal(await page.locator('button[data-skip-offer]').count(), 1);
+  await checkLayout(page);
+}
+
+async function checkDefaultOffer(page) {
+  const first = page.locator('#qty-1');
+  await first.waitFor({ state: 'attached' });
+  assert.equal(await first.isChecked(), true, 'A primeira seleção deve ser de 1 frasco');
+  assert.equal(await page.locator('[name=quiz-quantity]:checked').count(), 1);
+  const target = new URL(await page.locator('a[data-checkout]').getAttribute('href'));
+  assert.equal(target.origin + target.pathname, checkoutRoot + '1');
+  await checkLayout(page);
+  return target;
+}
+
+async function checkShortcut(page) {
+  await goTo(page, campaignURL);
+  await checkFirstQuestion(page);
+  await page.locator('button[data-skip-offer]').click();
+  await page.waitForURL(url => url.pathname === '/comprar');
+  const target = await checkDefaultOffer(page);
+  for (const [key, value] of new URL(campaignURL, base).searchParams) {
+    assert.equal(target.searchParams.get(key), value, 'Atalho deve preservar ' + key);
+  }
+  assert.equal(await quizCompletions(page), 0, 'Atalho não conclui o diagnóstico');
+  for (const [quantity, increment] of [[2, '49,99'], [3, '48,99']]) {
+    const upgrade = page.locator('.sale-compare button');
+    assert.ok(normalize(await upgrade.innerText()).includes('R$ ' + increment));
+    await upgrade.click();
+    assert.ok(await page.locator('#qty-' + quantity).isChecked());
+    assert.equal(new URL(await page.locator('a[data-checkout]').getAttribute('href')).pathname, new URL(checkoutRoot + quantity).pathname);
+  }
+  assert.ok(normalize(await page.locator('.sale-compare').innerText()).includes('R$ 21,00'));
+  assert.equal(await page.locator('.sale-compare button').count(), 0);
+  await page.goBack();
+  await checkFirstQuestion(page);
+  await page.getByRole('button', { name: /^Cacheado/i }).click();
+  await page.waitForURL(url => url.pathname === '/pergunta-2');
+  await page.locator('button[data-skip-offer]').click();
+  await page.waitForURL(url => url.pathname === '/comprar');
+  await checkDefaultOffer(page);
+  assert.equal(await quizCompletions(page), 0);
+  await page.goBack();
+  await page.waitForURL(url => url.pathname === '/pergunta-2');
+  await page.getByRole('button', { name: /^Fino/i }).waitFor();
+  await goTo(page, '/pergunta-1');
+  await checkFirstQuestion(page);
+  await goTo(page, '/oferta');
+  await checkDefaultOffer(page);
+  assert.equal(await quizCompletions(page), 0, 'Um link direto não conclui o diagnóstico');
+  const motion = await page.locator('.sale-options').evaluate(el =>
+    el.getAnimations({ subtree: true }).some(anim => anim.playState === 'running' &&
+      anim.effect.getTiming().duration > 1));
+  assert.equal(motion, false, 'Os destaques das ofertas devem respeitar movimento reduzido');
+}
+
 async function followQuiz(page) {
   await goTo(page, campaignURL);
-  await page.getByText(/no final.*oferta de verão/i).first().waitFor();
-  const cover = page.locator('.funnel-cover img');
-  await cover.evaluate(img => img.decode());
-  assert.ok((await cover.getAttribute('src')).endsWith('/verao-cachos.webp'));
+  await checkFirstQuestion(page);
+  assert.equal(page.url(), new URL(campaignURL, base).href, 'Manter URL e parâmetros da entrada');
+  await page.locator('.funnel-q-photo img').evaluate(img => img.decode());
   assert.doesNotMatch(await page.locator('#root').innerText(), /natal|black friday/i);
   await checkScrollingRibbon(page);
-  await page.getByRole('button', { name: 'Começar o quiz' }).click();
   const answers = [/^Crespo/i, /^Fino/i, /^Todos os dias/i, /^Frizz/i];
   for (const [index, answer] of answers.entries()) {
-    await page.waitForURL('**/pergunta-' + (index + 1));
+    if (index > 0) await page.waitForURL(url => url.pathname === '/pergunta-' + (index + 1));
+    await page.locator('button[data-skip-offer]').waitFor();
     await checkLayout(page);
     await page.getByRole('button', { name: answer }).click();
   }
@@ -135,24 +196,43 @@ async function followQuiz(page) {
   assert.match(await profile.innerText(), /crespo/i);
   assert.match(await profile.innerText(), /fino/i);
   await checkLayout(page);
-  await page.getByRole('button', { name: 'Ver minha oferta de Verão' }).click();
-  await page.waitForURL('**/oferta');
-  await page.getByText(/52,99 por frasco/).waitFor();
-  assert.match(await page.locator('.sale-deadline').innerText(), /15\/01 às 23h59/);
-  await checkLayout(page);
-  await page.getByRole('button', { name: 'Escolher minha quantidade' }).first().click();
-  await page.waitForURL('**/comprar');
-  const completions = await page.evaluate(() => window.quizEvents.filter(e => e[1] === 'CompleteRegistration').length);
-  assert.equal(completions, 1, 'Conclusão do quiz');
+  assert.equal(await quizCompletions(page), 0);
+  const resultCTA = page.getByRole('button', { name: 'Ver minha oferta de Verão' });
+  const green = await resultCTA.evaluate(el => {
+    const css = getComputedStyle(el);
+    return [...(css.backgroundColor + ' ' + css.backgroundImage).matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)]
+      .some(([, r, g, b]) => +g > +r && +g > +b);
+  });
+  assert.ok(green, 'O botão do resultado deve ter fundo verde');
+  await resultCTA.click();
+  await page.waitForURL(url => url.pathname === '/comprar');
+  await checkDefaultOffer(page);
+  assert.match(await page.locator('.sale-campaign-line').innerText(), /15\/01 às 23h59/);
+  assert.equal(await quizCompletions(page), 1, 'Conclusão do quiz');
+  await page.goBack();
+  await page.waitForURL(url => url.pathname === '/resultado');
+  await resultCTA.click();
+  await page.waitForURL(url => url.pathname === '/comprar');
+  await checkDefaultOffer(page);
+  assert.equal(await quizCompletions(page), 1, 'Voltar ao resultado não pode duplicar a conclusão');
   await page.reload({ waitUntil: 'domcontentloaded' });
 }
 
 const normalize = text => text.replace(/\s+/g, ' ');
+async function openExtras(page) {
+  const summary = page.locator('details.sale-addons > summary');
+  await summary.waitFor();
+  assert.equal(await summary.evaluate(el => el.parentElement.open), false);
+  await summary.click();
+  await page.locator('.sale-extras').waitFor();
+}
+
 async function checkOffers(page) {
+  await checkDefaultOffer(page);
   const radios = page.getByRole('radio');
   await radios.first().waitFor({ state: 'attached' });
   assert.equal(await radios.count(), offers.length);
-  await page.locator('.sale-extras').waitFor();
+  await openExtras(page);
   assert.equal(await page.locator('.sale-extras input:checked').count(), 0);
   for (const { qty, total, unit, old, value, percent, saved } of offers) {
     const label = page.locator('label[for="qty-' + qty + '"]');
@@ -233,6 +313,10 @@ async function checkExpired(page) {
 }
 
 try {
+  const shortcut = await openQuiz({ width: 320, height: 568 }, { reducedMotion: 'reduce' });
+  await checkShortcut(shortcut);
+  await shortcut.context().close();
+
   const mobile = await openQuiz({ width: 390, height: 844 });
   await followQuiz(mobile);
   await checkOffers(mobile);
@@ -256,9 +340,14 @@ try {
       request => request.url().includes('myshopify.com/api/'));
     await goTo(fallback, '/comprar');
     await settled;
-    if (condition === 'limited') await fallback.getByRole('checkbox', { name: /Reparador/ }).waitFor();
+    if (condition === 'limited') {
+      await openExtras(fallback);
+      await fallback.getByRole('checkbox', { name: /Reparador/ }).waitFor();
+    } else {
+      assert.equal(await fallback.locator('details.sale-addons').count(), 0);
+    }
     assert.equal(await fallback.getByRole('checkbox').count(), condition === 'limited' ? 1 : 0);
-    assert.equal(await fallback.locator('a[data-checkout]').getAttribute('href'), checkoutRoot + '3');
+    assert.equal(await fallback.locator('a[data-checkout]').getAttribute('href'), checkoutRoot + '1');
     await fallback.context().close();
   }
 
@@ -286,8 +375,8 @@ try {
   await desktop.reload({ waitUntil: 'domcontentloaded' });
   await checkExpired(desktop);
   await goTo(desktop, '/');
-  await desktop.getByRole('button', { name: 'Começar o quiz' }).waitFor();
-  assert.doesNotMatch(await desktop.locator('#root').innerText(), /oferta de verão|verão ledebut|natal|oferta black|black friday/i);
+  await desktop.getByRole('button', { name: /^Crespo/i }).waitFor();
+  assert.doesNotMatch(await desktop.locator('#root').innerText(), /59,99|109,98|158,97|52,99|54,99|oferta de verão|verão ledebut|natal|oferta black|black friday/i);
   await desktop.context().close();
   assert.deepEqual(errors, []);
   console.log('Quiz, layout, 24 combinações, estoque, checkout Yampi, eventos Meta, atribuição e fim da campanha conferidos.');

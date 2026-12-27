@@ -10,7 +10,6 @@ const CACHOS_OFFERS = [
 const currencyBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const money = cents => currencyBRL.format(cents / 100);
 const bottles = quantity => quantity === 1 ? '1 frasco' : quantity + ' frascos';
-const lowestUnitPrice = CACHOS_OFFERS[2].total / CACHOS_OFFERS[2].quantity;
 
 // The Yampi promotion applies to one unit of each extra, independently of the cream tier.
 const CACHOS_EXTRAS = [
@@ -37,7 +36,7 @@ const extraQuery = 'query QuizCachos @inContext(country:BR) {' + CACHOS_EXTRAS.m
 ).join(' ') + '}';
 
 function useCachosExtras(active) {
-  const [state, setState] = React.useState({ choices: [], selected: [], removed: false });
+  const [state, setState] = React.useState({ choices: [], selected: [], removed: false, loading: true });
   React.useEffect(() => {
     if (!active) return;
     let controller, timer, lastCheck = 0;
@@ -68,7 +67,7 @@ function useCachosExtras(active) {
       if (closed) return;
       setState(previous => {
         const selected = previous.selected.filter(item => choices.includes(item));
-        return { choices, selected, removed: previous.removed || selected.length !== previous.selected.length };
+        return { choices, selected, loading: false, removed: previous.removed || selected.length !== previous.selected.length };
       });
     };
     let closed = false;
@@ -93,78 +92,48 @@ function useCachosExtras(active) {
 
 function ExtraOptions({ choices, selected, toggle }) {
   if (!choices.length) return null;
-  return <fieldset className="sale-extras">
-    <legend>Complete sua rotina <small>(opcional)</small></legend>
-    <p>Com o Cachos 1 L, você paga menos em uma unidade de cada adicional.</p>
-    {choices.map(extra => (
-      <label key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
-        <input type="checkbox" name="extra" value={extra.key} checked={selected.includes(extra)}
-          onChange={() => toggle(extra)} />
-        <img alt="" src={extra.photo} width="54" height="54" decoding="async" />
-        <span className="sale-extra-name">
-          <strong>{extra.label}</strong>
-          <small>{extra.detail}</small>
-        </span>
-        <span className="sale-extra-price">
-          <del>{money(extra.original)}</del>
-          <strong>+ {money(extra.price)}</strong>
-          <small>Poupe {money(extra.original - extra.price)}</small>
-        </span>
-      </label>
-    ))}
-  </fieldset>;
+  return <details className="sale-addons">
+    <summary>
+      <span>{selected.length ? 'Adicionais selecionados (' + selected.length + ')' : 'Complementos com desconto'}</span>
+      <span>{selected.length ? money(selected.reduce((sum, extra) => sum + extra.price, 0)) : 'Opcional'}</span>
+    </summary>
+    <fieldset className="sale-extras">
+      <legend className="sr-only">Complete sua rotina (opcional)</legend>
+      <p>Com o Cachos 1 L, você paga menos em uma unidade de cada adicional.</p>
+      {choices.map(extra => (
+        <label key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
+          <input type="checkbox" name="extra" value={extra.key} checked={selected.includes(extra)}
+            onChange={() => toggle(extra)} />
+          <img alt="" src={extra.photo} width="54" height="54" decoding="async" />
+          <span className="sale-extra-name">
+            <strong>{extra.label}</strong>
+            <small>{extra.detail}</small>
+          </span>
+          <span className="sale-extra-price">
+            <del>{money(extra.original)}</del>
+            <strong>+ {money(extra.price)}</strong>
+            <small>Poupe {money(extra.original - extra.price)}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  </details>;
 }
 
 function SaleArrow() {
   return <span aria-hidden="true" className="sale-arrow">→</span>;
 }
 
-function OfferScreen({ onSeeSales }) {
-  const active = useHolidayActive();
-  React.useEffect(() => {
-    trackMetaEventOnce('ledebut_quiz_complete_tracked', 'CompleteRegistration', {
-      content_name: 'Quiz Cachos Ledebut', content_category: 'quiz', product: 'Cachos 1L',
-    });
-  }, []);
-
-  return (
-    <div className="sale-screen screen-enter">
-      <TopBar progress={100} />
-      <section className="sale-wrap sale-unlocked" aria-labelledby="unlocked-title">
-        <div className="sale-unlocked-copy">
-          <span className="sale-label">{active ? 'Oferta de Verão' : 'Seu resultado'}</span>
-          <h1 id="unlocked-title">{active ? <>Mais Cachos. <em>Menos por litro.</em></> : 'Conheça o Creme Cachos 1 L.'}</h1>
-          <p className="sale-intro">O Creme de Pentear Cachos 1 L ajuda a definir os fios e controlar o frizz na finalização.</p>
-          {active && (
-            <p className="sale-unit-promo">
-              <strong>{money(lowestUnitPrice)} por frasco</strong>
-              <span>a partir de 3 frascos de 1 litro</span>
-            </p>
-          )}
-          <button type="button" className="sale-cta" data-choose-quantity="" onClick={onSeeSales}>
-            {active ? 'Escolher minha quantidade' : 'Ver opções de compra'} <SaleArrow />
-          </button>
-          {active && <p className="sale-deadline">Até 15/01 às 23h59, horário de Brasília.</p>}
-        </div>
-        <div className="sale-demo">
-          <video controls playsInline preload="none" poster="public/photo5-800.webp" src="public/video1.mp4" aria-label="Vídeo de apresentação do Creme Cachos 1 L" />
-          <p>Conheça o Creme Cachos 1 L em vídeo.</p>
-        </div>
-      </section>
-    </div>
-  );
-}
-
 function QuantityOption({ offer, selected, onSelect }) {
   const { quantity, total } = offer;
   const id = 'qty-' + quantity;
   return (
-    <label className={'sale-option' + (selected ? ' is-selected' : '')} htmlFor={id}>
+    <label className={'sale-option' + (quantity > 1 ? ' sale-multi' : '') + (selected ? ' is-selected' : '')} htmlFor={id}>
       <input type="radio" id={id} name="quiz-quantity" value={quantity} checked={selected} onChange={onSelect} />
       <span className="sale-option-info">
-        <strong>{bottles(quantity)}</strong>
-        <span data-unit="">{money(total / quantity)} por frasco</span>
-        <span className="sale-discount">{Math.round(100 * (1 - total / (LIST_PRICE_CENTS * quantity)))}% OFF{quantity === 3 && <span className="sale-best"> · Melhor preço</span>}</span>
+        <strong>{bottles(quantity)} {quantity === 3 && <span className="sale-best">Melhor preço</span>}</strong>
+        <span data-unit=""><b>{money(total / quantity)}</b> por frasco</span>
+        <span className="sale-discount">{Math.round(100 * (1 - total / (LIST_PRICE_CENTS * quantity)))}% OFF</span>
       </span>
       <span className="sale-prices">
         <span className="sale-old">De <del>{money(LIST_PRICE_CENTS * quantity)}</del></span>
@@ -195,9 +164,15 @@ function RoutineVideo() {
 
 function SalesPage({ onBack }) {
   const active = useHolidayActive();
-  const [picked, setPicked] = React.useState(3);
+  const [picked, setPicked] = React.useState(1);
   const offer = CACHOS_OFFERS.find(option => option.quantity === picked);
-  const { choices, selected, toggle, removed } = useCachosExtras(active);
+  const upgrade = CACHOS_OFFERS.find(option => option.quantity === picked + 1);
+  const bundleSavings = picked * CACHOS_OFFERS[0].total - offer.total;
+  function choose(quantity) {
+    setPicked(quantity);
+    if (typeof window.clarity === 'function') window.clarity('event', 'quiz_quantity_' + quantity);
+  }
+  const { choices, selected, toggle, removed, loading } = useCachosExtras(active);
   const total = selected.reduce((sum, extra) => sum + extra.price, offer.total);
   const extraSavings = selected.reduce((sum, extra) => sum + extra.original - extra.price, 0);
   const extraCodes = selected.map(extra => ',' + extra.checkout + ':1').join('');
@@ -241,27 +216,33 @@ function SalesPage({ onBack }) {
               </div>
               <fieldset>
                 <legend id="quantity-title">Escolha a quantidade</legend>
-                <div className="sale-options">
+                <div className={'sale-options' + (picked === 1 ? ' spotlight' : '')}>
                   {CACHOS_OFFERS.map(option => (
                     <QuantityOption key={option.quantity} offer={option}
-                      selected={picked === option.quantity} onSelect={() => setPicked(option.quantity)} />
+                      selected={picked === option.quantity} onSelect={() => choose(option.quantity)} />
                   ))}
                 </div>
               </fieldset>
-              <ExtraOptions choices={choices} selected={selected} toggle={toggle} />
+              <div className="sale-compare" aria-live="polite">
+                {upgrade ? <button key={picked} type="button" onClick={() => choose(upgrade.quantity)}>
+                  Levar o {upgrade.quantity}º frasco por mais {money(upgrade.total - offer.total)} <span aria-hidden="true">→</span>
+                </button> : <span>No trio, <strong>você poupa {money(bundleSavings)}</strong> em relação a 3 avulsos.</span>}
+              </div>
+              {loading ? <span className="sale-extra-loading" role="status">Conferindo os complementos disponíveis…</span> :
+                <ExtraOptions choices={choices} selected={selected} toggle={toggle} />}
               <div className="sale-purchase">
                 {removed && <p className="sale-change" role="status">Um adicional ficou indisponível. Confira o novo total.</p>}
                 <div aria-live="polite" aria-atomic="true">
                   <p className="sale-savings">
                     <span>{bottles(picked)}{selected.length > 0 && (' + ' + selected.length + (selected.length === 1 ? ' adicional' : ' adicionais'))}</span>
-                    <strong>Economia de {money(LIST_PRICE_CENTS * picked - offer.total + extraSavings)}</strong>
+                    <strong>Desconto de {money(LIST_PRICE_CENTS * picked - offer.total + extraSavings)}</strong>
                   </p>
-                  <a className="sale-cta" data-checkout="" href={checkout} target="_blank" rel="noopener" onClick={trackCheckout}>
+                  <a className="sale-cta" data-checkout="" href={checkout} onClick={trackCheckout}>
                     Comprar {selected.length ? 'por' : bottles(picked) + ' por'} {money(total)} <SaleArrow />
                   </a>
                 </div>
               </div>
-              <p className="sale-terms">Frete e formas de pagamento no checkout da Ledebut.</p>
+              <p className="sale-terms">Consulte o frete e o prazo com seu CEP antes de pagar.</p>
             </section>
           ) : (
             <section className="sale-order sale-after" aria-labelledby="store-price-title">
@@ -291,7 +272,13 @@ function SalesPage({ onBack }) {
               </figure>
             </details>
           </div>
-          <RoutineVideo />
+          <div className="sale-videos">
+            <RoutineVideo />
+            <details>
+              <summary>Conheça o Creme Cachos em vídeo</summary>
+              <video controls playsInline preload="none" poster="public/photo5-800.webp" src="public/video1.mp4" aria-label="Apresentação do Creme Cachos 1 L" />
+            </details>
+          </div>
         </section>
         <section className="sale-help" aria-labelledby="sales-faq-title">
           <div>
@@ -309,4 +296,4 @@ function SalesPage({ onBack }) {
   );
 }
 
-Object.assign(window, { OfferScreen, SalesPage });
+Object.assign(window, { SalesPage });
