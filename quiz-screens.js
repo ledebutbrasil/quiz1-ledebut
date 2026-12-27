@@ -1,20 +1,8 @@
-// One tap to the same prices whether the visitor takes the quiz or skips it.
-function OfferShortcut({ onOffer, first }) {
+function OfferShortcut({ onOffer }) {
   const active = useHolidayActive();
-  if (!first) return (
-    <button type="button" className="funnel-skip funnel-short-link" data-skip-offer="" onClick={onOffer}>
-      {active ? 'Ir direto à oferta' : 'Ver o Creme Cachos 1 L'} <span aria-hidden="true">→</span>
-    </button>
-  );
   return (
-    <button type="button" className="funnel-shortcut" data-skip-offer="" onClick={onOffer}>
-      <img width="52" height="52" src="public/product.webp" alt="" />
-      <span className="funnel-short-product">
-        <strong>Creme Cachos 1 L</strong>
-        {active ? <span><del>{money(LIST_PRICE_CENTS)}</del> <b>{money(CACHOS_OFFERS[0].total)}</b></span>
-          : <span>Conheça o produto</span>}
-      </span>
-      <span className="funnel-short-go">{active ? 'Ir à oferta' : 'Ver produto'} <span aria-hidden="true">→</span></span>
+    <button type="button" className="funnel-skip funnel-short-link" data-skip-offer="" onClick={onOffer}>
+      {active ? 'Ir à oferta' : 'Ver o Creme Cachos 1 L'}
     </button>
   );
 }
@@ -52,7 +40,7 @@ function QuestionScreen({ progress, onBack, eyebrow, title, subtitle, imgLabel, 
           {allowSkip && <button type="button" className="funnel-skip" onClick={() => onPick('nao-sei')}>
             Não sei identificar minha curvatura
           </button>}
-          <OfferShortcut first={allowSkip} onOffer={onOffer} />
+          <OfferShortcut onOffer={onOffer} />
         </div>
       </main>
     </div>
