@@ -197,7 +197,7 @@ async function followQuiz(page) {
   assert.match(await profile.innerText(), /fino/i);
   await checkLayout(page);
   assert.equal(await quizCompletions(page), 0);
-  const resultCTA = page.getByRole('button', { name: 'Ver minha oferta de Verão' });
+  const resultCTA = page.getByRole('button', { name: 'Garantir oferta' });
   const green = await resultCTA.evaluate(el => {
     const css = getComputedStyle(el);
     return [...(css.backgroundColor + ' ' + css.backgroundImage).matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)]
