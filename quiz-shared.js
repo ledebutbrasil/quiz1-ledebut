@@ -51,7 +51,7 @@ function HolidayClock() {
 
 function HolidayRibbon({ step }) {
   if (!useHolidayActive()) return null;
-  const unlocked = step === 'sales' || step === 'offer' || step === 'result';
+  const unlocked = step === 'sales' || step === 'result';
   const message = unlocked ? 'Mais Cachos. Menos por litro.' : 'Ano novo, cachos novos';
   const messages = [message, 'Ofertas de Verão até 15/01'];
   return <aside className="black-ribbon" aria-label="Ofertas de Verão Ledebut">
