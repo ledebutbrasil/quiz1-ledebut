@@ -112,7 +112,7 @@ function ResultScreen({ answers, onContinue, onBack }) {
             {active && <span><del>{money(LIST_PRICE_CENTS)}</del> <b>{money(CACHOS_OFFERS[0].total)}</b></span>}
           </div>
           <button type="button" className="btn-primary funnel-cta" onClick={onContinue}>
-            {active ? 'Ver minha oferta de Verão' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
+            {active ? 'Garantir oferta' : 'Conhecer o Creme Cachos'} <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="funnel-result-photo">
