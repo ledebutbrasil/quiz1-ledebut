@@ -247,7 +247,7 @@ function SalesPage({ onBack }) {
                 <span><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <rect x="4" y="10" width="16" height="12" rx="3" />
                   <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
-                </svg> Compra segura</span> • <span>Consulte o frete antes de pagar.</span>
+                </svg>Compra segura</span> • <span>Consulte o frete antes de pagar.</span>
               </p>
             </section>
           ) : (
