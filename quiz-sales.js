@@ -238,11 +238,17 @@ function SalesPage({ onBack }) {
                     <strong>Desconto de {money(LIST_PRICE_CENTS * picked - offer.total + extraSavings)}</strong>
                   </p>
                   <a className="sale-cta" data-checkout="" href={checkout} onClick={trackCheckout}>
-                    Comprar {selected.length ? 'por' : bottles(picked) + ' por'} {money(total)} <SaleArrow />
+                    <span>Comprar com desconto <span className="sale-cta-total">· {money(total)}</span></span>
+                    <SaleArrow />
                   </a>
                 </div>
               </div>
-              <p className="sale-terms">Consulte o frete e o prazo com seu CEP antes de pagar.</p>
+              <p className="sale-terms">
+                <span><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <rect x="4" y="10" width="16" height="12" rx="3" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+                </svg> Compra segura</span> • <span>Consulte o frete antes de pagar.</span>
+              </p>
             </section>
           ) : (
             <section className="sale-order sale-after" aria-labelledby="store-price-title">

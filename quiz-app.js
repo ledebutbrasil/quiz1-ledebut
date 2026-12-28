@@ -3,6 +3,12 @@ const { useState: useStateA, useEffect: useEffectA } = React;
 
 const STEPS = ['q1', 'q2', 'q3', 'q4', 'loading', 'result', 'sales'];
 
+// Identify the bundle the visitor actually opened, even if a release changes mid-session.
+const quizRelease = document.currentScript?.src?.match(/\/_releases\/([a-f0-9]{40})\/quiz-sales\.js$/);
+if (quizRelease && typeof window.clarity === 'function') {
+  window.clarity('set', 'quiz_version', quizRelease[1].slice(0, 12));
+}
+
 const TRACKING_STORAGE_KEY = 'ledebut_tracking_params';
 let visitParams = window.location.search;
 

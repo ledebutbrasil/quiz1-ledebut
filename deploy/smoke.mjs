@@ -124,6 +124,7 @@ async function checkDefaultOffer(page) {
   assert.equal(await page.locator('[name=quiz-quantity]:checked').count(), 1);
   const target = new URL(await page.locator('a[data-checkout]').getAttribute('href'));
   assert.equal(target.origin + target.pathname, checkoutRoot + '1');
+  assert.equal(normalize(await page.locator('.sale-terms').innerText()), 'Compra segura • Consulte o frete antes de pagar.');
   await checkLayout(page);
   return target;
 }
@@ -244,7 +245,7 @@ async function checkOffers(page) {
     await label.click();
     assert.equal(await radio.isChecked(), true);
     assert.ok(normalize(await page.locator('.sale-savings').innerText()).includes('R$ ' + saved));
-    const cta = page.getByRole('link', { name: new RegExp('Comprar ' + qty + ' frasco', 'i') });
+    const cta = page.getByRole('link', { name: /^Comprar com desconto · R\$/i });
     assert.ok(normalize(await cta.innerText()).includes('R$ ' + total));
     await cta.click();
     const { checkoutClicks, events } = await page.evaluate(() => ({
@@ -289,7 +290,7 @@ async function checkExtras(page) {
       assert.equal(link.origin + link.pathname, checkoutRoot + offer.qty + chosen.map(e => ',' + e.code + ':1').join(''));
       assert.equal(link.searchParams.get('utm_content'), 'cachos-1l');
       assert.equal(link.searchParams.get('fbclid'), 'teste-ci');
-      assert.ok(normalize(await cta.innerText()).includes('R$ ' + brl(total)));
+      assert.ok(normalize(await cta.innerText()).includes('Comprar com desconto · R$ ' + brl(total)));
       if (mask === 7) {
         await cta.click();
         const event = await page.evaluate(() => window.quizEvents.filter(e => e[1] === 'InitiateCheckout').at(-1)[2]);
@@ -319,6 +320,13 @@ try {
 
   const mobile = await openQuiz({ width: 390, height: 844 });
   await followQuiz(mobile);
+  const release = await mobile.evaluate(() => {
+    const src = document.querySelector('script[src$="/quiz-sales.js"]').src;
+    const sha = src.match(/\/_releases\/([a-f0-9]{40})\//)?.[1];
+    const tag = window.clarity?.q?.find(entry => entry[0] === 'set' && entry[1] === 'quiz_version');
+    return { sha, tag: tag?.[2] };
+  });
+  assert.equal(release.tag, release.sha?.slice(0, 12));
   await checkOffers(mobile);
   await checkExtras(mobile);
   for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {

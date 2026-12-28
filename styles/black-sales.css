@@ -238,7 +238,13 @@
   line-height: 1.45;
 }
 .sale-savings strong { color: #00644e; }
-.sale-order .sale-purchase + .sale-terms { margin-top: 0; }
+.sale-order .sale-purchase + .sale-terms { margin-top: 0; text-align: center; text-wrap: balance; }
+.sale-terms svg { vertical-align: -.16em; color: #00644e; }
+.sale-terms > span:first-child, .sale-cta-total { white-space: nowrap; }
+.sale-cta[data-checkout] { justify-content: center; text-align: center; }
+@media (max-width: 379px) {
+  .sale-cta[data-checkout] { font-size: .875rem; padding-inline: 8px; gap: 5px; }
+}
 .sale-cta {
   display: flex;
   align-items: center;
