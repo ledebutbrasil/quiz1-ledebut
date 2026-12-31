@@ -8,9 +8,9 @@ const campaignURL = '/?utm_source=meta&utm_campaign=verao-quiz-ci&utm_content=ca
 const productURL = 'https://ledebut.com.br/products/cachos-creme-de-pentear-1l-copy';
 const checkoutRoot = 'https://seguro.ledebut.com.br/r/4VIS42E627:';
 const extras = [
-  { key: 'shampoo', variant: '48975939043615', code: 'MV9JY0BNO2', regular: '39.99', price: 3694 },
   { key: 'reparador', variant: '48975996223775', code: 'G463TA6VX6', regular: '49.9', price: 3990 },
-  { key: 'heal', variant: '50798127382815', code: '8RHSZKTNL4', regular: '69.94', price: 5999 },
+  { key: 'mask', variant: '48975938191647', code: '8WHO7BEO5O', regular: '39.99', price: 3694 },
+  { key: 'shampoo', variant: '48975939043615', code: 'MV9JY0BNO2', regular: '39.99', price: 3694 },
 ];
 const brl = cents => (cents / 100).toFixed(2).replace('.', ',');
 const offers = [
@@ -37,7 +37,7 @@ async function openQuiz(viewport, options = {}, stock = 'available') {
       const data = {};
       for (const item of extras) {
         const available = stock !== 'limited' || item.key !== 'shampoo';
-        const price = stock === 'limited' && item.key === 'heal' ? '72.00' : item.regular;
+        const price = stock === 'limited' && item.key === 'mask' ? '41.00' : item.regular;
         data[item.key] = {
           availableForSale: available,
           variants: { nodes: [{
@@ -220,20 +220,17 @@ async function followQuiz(page) {
 }
 
 const normalize = text => text.replace(/\s+/g, ' ');
-async function openExtras(page) {
-  const summary = page.locator('details.sale-addons > summary');
-  await summary.waitFor();
-  assert.equal(await summary.evaluate(el => el.parentElement.open), false);
-  await summary.click();
-  await page.locator('.sale-extras').waitFor();
-}
-
 async function checkOffers(page) {
   await checkDefaultOffer(page);
   const radios = page.getByRole('radio');
   await radios.first().waitFor({ state: 'attached' });
   assert.equal(await radios.count(), offers.length);
-  await openExtras(page);
+  const group = page.getByRole('group', { name: /Complete sua rotina/i });
+  await group.locator('legend').waitFor({ state: 'visible' });
+  const options = group.getByRole('checkbox');
+  assert.deepEqual(await options.evaluateAll(nodes => nodes.map(node => node.value)), extras.map(item => item.key));
+  for (const option of await options.all()) assert.ok(await option.isVisible());
+  await group.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
   assert.equal(await page.locator('.sale-extras input:checked').count(), 0);
   for (const { qty, total, unit, old, value, percent, saved } of offers) {
     const label = page.locator('label[for="qty-' + qty + '"]');
@@ -349,10 +346,9 @@ try {
     await goTo(fallback, '/comprar');
     await settled;
     if (condition === 'limited') {
-      await openExtras(fallback);
       await fallback.getByRole('checkbox', { name: /Reparador/ }).waitFor();
     } else {
-      assert.equal(await fallback.locator('details.sale-addons').count(), 0);
+      assert.equal(await fallback.locator('.sale-extras').count(), 0);
     }
     assert.equal(await fallback.getByRole('checkbox').count(), condition === 'limited' ? 1 : 0);
     assert.equal(await fallback.locator('a[data-checkout]').getAttribute('href'), checkoutRoot + '1');

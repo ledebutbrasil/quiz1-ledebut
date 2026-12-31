@@ -14,19 +14,19 @@ const bottles = quantity => quantity === 1 ? '1 frasco' : quantity + ' frascos';
 // The Yampi promotion applies to one unit of each extra, independently of the cream tier.
 const CACHOS_EXTRAS = [
   {
-    key: 'shampoo', label: 'Shampoo Cachos', detail: 'Limpeza suave · 300 ml',
-    handle: 'cachos-shampoo-co-wash-300ml-copy', variant: '48975939043615',
-    checkout: 'MV9JY0BNO2', original: 3999, price: 3694, photo: 'public/complemento-shampoo.png',
-  },
-  {
-    key: 'reparador', label: 'Reparador de Pontas', detail: 'Brilho · 50 ml',
+    key: 'reparador', label: 'Reparador de Pontas', detail: 'Acabamento e brilho · 50 ml',
     handle: 'reparador-de-pontas-50ml-copy', variant: '48975996223775',
     checkout: 'G463TA6VX6', original: 4990, price: 3990, photo: 'public/complemento-reparador.png',
   },
   {
-    key: 'heal', label: 'Mask Heal', detail: 'Argila rosa · 500 g',
-    handle: 'mask-heal-ledebut-500g', variant: '50798127382815',
-    checkout: '8RHSZKTNL4', original: 6994, price: 5999, photo: 'public/complemento-heal.png',
+    key: 'mask', label: 'Mask Cachos', detail: 'Hidratação · 300 ml',
+    handle: 'cachos-mask-300ml-copy', variant: '48975938191647',
+    checkout: '8WHO7BEO5O', original: 3999, price: 3694, photo: 'public/complemento-mask.jpg',
+  },
+  {
+    key: 'shampoo', label: 'Shampoo Cachos', detail: 'Limpeza suave · 300 ml',
+    handle: 'cachos-shampoo-co-wash-300ml-copy', variant: '48975939043615',
+    checkout: 'MV9JY0BNO2', original: 3999, price: 3694, photo: 'public/complemento-shampoo.png',
   },
 ];
 
@@ -92,13 +92,9 @@ function useCachosExtras(active) {
 
 function ExtraOptions({ choices, selected, toggle }) {
   if (!choices.length) return null;
-  return <details className="sale-addons">
-    <summary>
-      <span>{selected.length ? 'Adicionais selecionados (' + selected.length + ')' : 'Complementos com desconto'}</span>
-      <span>{selected.length ? money(selected.reduce((sum, extra) => sum + extra.price, 0)) : 'Opcional'}</span>
-    </summary>
+  return (
     <fieldset className="sale-extras">
-      <legend className="sr-only">Complete sua rotina (opcional)</legend>
+      <legend>Complete sua rotina <small>(opcional)</small></legend>
       <p>Com o Cachos 1 L, você paga menos em uma unidade de cada adicional.</p>
       {choices.map(extra => (
         <label key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
@@ -117,7 +113,7 @@ function ExtraOptions({ choices, selected, toggle }) {
         </label>
       ))}
     </fieldset>
-  </details>;
+  );
 }
 
 function SaleArrow() {
