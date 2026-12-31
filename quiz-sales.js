@@ -90,16 +90,44 @@ function useCachosExtras(active) {
   return { ...state, toggle };
 }
 
+// Fixed names only. No customer, order or campaign identifiers.
+function quizExtraEvent(action, extra) {
+  try {
+    if (location.origin !== 'https://quiz.ledebut.com.br' || navigator.globalPrivacyControl ||
+        navigator.doNotTrack === '1' || window.doNotTrack === '1' || typeof window.clarity !== 'function') return;
+    if (extra && !CACHOS_EXTRAS.includes(extra)) return;
+    window.clarity('event', 'quiz_1l_' + (extra ? 'extra_' + extra.key + '_' : '') + action);
+  } catch { /* Analytics must never interrupt checkout. */ }
+}
+
 function ExtraOptions({ choices, selected, toggle }) {
+  const field = React.useRef(null);
+  const seen = React.useRef(new Set());
+  React.useEffect(() => {
+    if (!field.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+        const item = choices.find(x => x.key === entry.target.dataset.extra);
+        if (!item || seen.current.has(item.key)) continue;
+        if (!seen.current.size) quizExtraEvent('viu_adicionais');
+        seen.current.add(item.key);
+        quizExtraEvent('visto', item);
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.5 });
+    field.current.querySelectorAll('[data-extra]').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [choices]);
   if (!choices.length) return null;
   return (
-    <fieldset className="sale-extras">
+    <fieldset ref={field} className="sale-extras">
       <legend>Complete sua rotina <small>(opcional)</small></legend>
       <p>Com o Cachos 1 L, você paga menos em uma unidade de cada adicional.</p>
       {choices.map(extra => (
-        <label key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
+        <label data-extra={extra.key} key={extra.key} className={'sale-extra' + (selected.includes(extra) ? ' is-selected' : '')}>
           <input type="checkbox" name="extra" value={extra.key} checked={selected.includes(extra)}
-            onChange={() => toggle(extra)} />
+            onChange={e => { quizExtraEvent(e.target.checked ? "incluido" : "retirado", extra); toggle(extra); }} />
           <img alt="" src={extra.photo} width="54" height="54" decoding="async" />
           <span className="sale-extra-name">
             <strong>{extra.label}</strong>
@@ -181,6 +209,8 @@ function SalesPage({ onBack }) {
       window.location.assign(appendTrackingParams(CACHOS_STORE_URL));
       return;
     }
+    quizExtraEvent(selected.length ? 'checkout_com_extra' : 'checkout_sem_extra');
+    selected.forEach(item => quizExtraEvent('checkout', item));
     trackMetaEvent('InitiateCheckout', {
       content_name: 'Cachos 1L',
       content_category: 'quiz',
