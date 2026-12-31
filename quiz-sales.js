@@ -198,7 +198,82 @@ function ledPhotoClick(e){
   if(!dialog.open)dialog.showModal();
 }
 
+function mountStoryRails(root, onRange) {
+  const abort = new AbortController();
+  const listen = (node,type,fn,opts={}) => node.addEventListener(type,fn,{...opts,signal:abort.signal});
+  const observers=[];
+  for (const rail of root.querySelectorAll('.story-rail')) {
+    const strip=rail.querySelector('.story-strip'), prev=rail.querySelector('.story-prev'), next=rail.querySelector('.story-next');
+    const count=rail.querySelector('.story-count'), items=strip.children;
+    if(items.length<2)continue;
+    let expanded=false,drag=null,swallow=false;
+    const pitch=()=>items[1].offsetLeft-items[0].offsetLeft || 1;
+    const left=()=>Math.max(0,Math.round(strip.scrollLeft/pitch()));
+    function render() {
+      const first=left(), visible=Math.max(1,Math.round(strip.clientWidth/pitch())), last=Math.min(first+visible,items.length);
+      const text=(visible>1 ? (first+1)+'–'+last : String(first+1))+' / '+items.length;
+      if(count.textContent!==text)count.textContent=text;
+      prev.disabled=strip.scrollLeft<=1;
+      next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+      if(onRange && last>0 && expanded!==(last>3)) {
+        expanded=last>3;
+        onRange(strip.id,expanded);
+      }
+    }
+    function go(index) {
+      strip.scrollTo({left:Math.max(0,Math.min(items.length-1,index))*pitch(),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+    listen(prev,'click',()=>go(left()-1));
+    listen(next,'click',()=>go(left()+1));
+    listen(strip,'keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      const keys={ArrowRight:left()+1,ArrowLeft:left()-1,Home:0,End:items.length-1};
+      if(!Object.hasOwn(keys,e.key))return;
+      e.preventDefault();
+      if(e.target!==strip)strip.focus({preventScroll:true});
+      go(keys[e.key]);
+    });
+    listen(strip,'scroll',render,{passive:true});
+    listen(strip,'dragstart',e=>e.preventDefault());
+    listen(strip,'pointerdown',e=>{
+      swallow=false;
+      if(e.pointerType!=='mouse'||e.button!==0)return;
+      drag={x:e.clientX,offset:strip.scrollLeft,id:e.pointerId};
+    });
+    listen(strip,'pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id||!e.buttons)return;
+      const dx=e.clientX-drag.x;
+      if(!swallow&&Math.abs(dx)<7)return;
+      if(!swallow){
+        strip.setPointerCapture(e.pointerId);
+        strip.classList.add('is-panning');
+        swallow=true;
+      }
+      strip.scrollLeft=drag.offset-dx;
+    });
+    function finish(e){
+      if(!drag||drag.id!==e.pointerId)return;
+      const d=drag;drag=null;
+      if(!swallow)return;
+      const delta=strip.scrollLeft-d.offset,step=pitch();
+      const target=Math.abs(delta)>Math.min(48,step*.18)? Math.round(d.offset/step)+Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta)/step)):left();
+      strip.classList.remove('is-panning');
+      go(target);
+    }
+    listen(strip,'pointerup',finish);
+    listen(strip,'pointercancel',finish);
+    listen(strip,'lostpointercapture',finish);
+    listen(strip,'click',e=>{if(swallow&&e.detail){e.preventDefault();e.stopPropagation();swallow=false;}},{capture:true});
+    if(window.ResizeObserver){const o=new ResizeObserver(render);o.observe(strip);observers.push(o);}
+    else listen(window,'resize',render);
+    render();
+  }
+  return ()=>{abort.abort();observers.forEach(o=>o.disconnect());};
+}
+
 function SalesPage({ onBack }) {
+  const storyRoot=React.useRef(null);
+  React.useEffect(()=>mountStoryRails(storyRoot.current),[]);
   const active = useHolidayActive();
   const [picked, setPicked] = React.useState(1);
   const offer = CACHOS_OFFERS.find(option => option.quantity === picked);
@@ -236,7 +311,7 @@ function SalesPage({ onBack }) {
   return (
     <div className="sale-screen screen-enter">
       <TopBar onBack={onBack} canBack />
-      <div className="sale-wrap">
+      <div className="sale-wrap" ref={storyRoot}>
         <div className="sale-offer-layout">
           <header className="sale-hero">
             <QuizPhoto src="public/photo5.webp" layout="sales" alt="Creme Cachos de 1 litro nas mãos de uma mulher cacheada" />
@@ -302,7 +377,9 @@ function SalesPage({ onBack }) {
 <a href="https://shopee.com.br/Creme-De-Pentear-Ativador-Cachos-Ledebut-1-Litro-i.1640180269.58256875176" target="_blank" rel="noopener noreferrer"><strong>Shopee</strong><i aria-hidden="true">★</i>4,9 <small>2,5 mil avaliações ↗</small></a>
 </div>
 <p className="ldp-caption">12 avaliações selecionadas do Cachos 1 L, com fotos de quem comprou. Notas consultadas em 31/12/2026.</p>
-<div className="ldp-grid"><div className="ldp-tile">
+<div className="story-rail" role="region" aria-roledescription="carrossel" aria-label="Com fotos">
+ <div className="story-toolbar"><div className="story-label">Com fotos</div><div className="story-nav"><span className="story-count" aria-live="polite" aria-atomic="true"></span><button type="button" className="story-prev" aria-controls="cachos-fotos" aria-label="Anterior · Com fotos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5L7 12L14 19"/></svg></button><button type="button" className="story-next" aria-controls="cachos-fotos" aria-label="Próxima · Com fotos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5L17 12L10 19"/></svg></button></div></div>
+ <div className="story-strip" id="cachos-fotos" tabIndex="0" role="group" aria-label="Com fotos. Use as setas para navegar."><div className="ldp-tile">
 <button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Cachos avermelhados vistos de costas"><img alt="Cachos avermelhados vistos de costas" src="public/ld-cachos-foto-m13.webp" loading="lazy" decoding="async" /></button>
 <div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Deixa meus cachos perfeitos, sem pesar, com movimento e um brilho sem igual. Amei e já comprei pela segunda vez.”</p></div>
 </div><div className="ldp-tile">
@@ -311,8 +388,7 @@ function SalesPage({ onBack }) {
 </div><div className="ldp-tile">
 <button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Detalhe dos cachos castanhos com reflexos"><img alt="Detalhe dos cachos castanhos com reflexos" src="public/ld-cachos-foto-m10.webp" loading="lazy" decoding="async" /></button>
 <div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“a cremosidade e a consistência são ótimas e o meu cabelo absorveu muito bem.”</p></div>
-</div></div>
-<details className="ldp-fold"><summary><span className="ldp-more">Ver mais 9 avaliações</span><span className="ldp-less">Mostrar menos</span></summary><div className="ldp-grid"><div className="ldp-tile">
+</div><div className="ldp-tile">
 <button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Creme Cachos ao lado da embalagem da entrega"><img alt="Creme Cachos ao lado da embalagem da entrega" src="public/ld-cachos-foto-s32.webp" loading="lazy" decoding="async" /></button>
 <div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“amei o resultado nos meus cachos, não deixa pesado e nem duro e define muito bem”</p></div>
 </div><div className="ldp-tile">
@@ -339,19 +415,22 @@ function SalesPage({ onBack }) {
 </div><div className="ldp-tile">
 <button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Foto frontal do frasco de creme de pentear"><img alt="Foto frontal do frasco de creme de pentear" src="public/ld-cachos-foto-m21.webp" loading="lazy" decoding="async" /></button>
 <div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Produto cheiroso e deixa o cabelo macio e hidratado.”</p></div>
-</div></div></details>
+</div>
+</div>
+</div>
 <dialog className="ldp-full" aria-label="Foto e avaliação"><button type="button" aria-label="Fechar foto">×</button><div className="ldp-focus"></div></dialog>
 </div>
         <section className="sale-story" aria-labelledby="routine-title">
           <div className="sale-story-copy">
             <h2 id="routine-title">Cachos na rotina</h2>
             <p>Veja o creme no cabelo e conheça a experiência de quem já usou.</p>
-            <figure className="sale-quote">
+            <div className="story-rail" role="region" aria-roledescription="carrossel" aria-label="Relatos">
+ <div className="story-toolbar"><div className="story-label">Relatos</div><div className="story-nav"><span className="story-count" aria-live="polite" aria-atomic="true"></span><button type="button" className="story-prev" aria-controls="cachos-rotina" aria-label="Anterior · Relatos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5L7 12L14 19"/></svg></button><button type="button" className="story-next" aria-controls="cachos-rotina" aria-label="Próxima · Relatos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5L17 12L10 19"/></svg></button></div></div>
+ <div className="story-strip" id="cachos-rotina" tabIndex="0" role="group" aria-label="Relatos. Use as setas para navegar."><figure className="sale-quote">
               <blockquote>“Que produto maravilhoso! Rende muito, tô usando sempre e a cada uso parece que meus cachos ficam ainda mais lindos. Amando!”</blockquote>
               <figcaption><img src="public/profile2.webp" alt="" loading="lazy" width="40" height="40" />Anna Guedes</figcaption>
             </figure>
-            <details className="sale-more-quotes">
-              <summary>Mais duas avaliações</summary>
+            
               <figure className="sale-quote">
                 <blockquote>“Eu nunca tinha usado um produto profissional, achava que seria super caro! Muito bom vocês liberarem direto da fábrica, estou apaixonada pelo produto.”</blockquote>
                 <figcaption><img src="public/profile1.webp" alt="" loading="lazy" width="40" height="40" />Rafaela Oliveira</figcaption>
@@ -360,7 +439,8 @@ function SalesPage({ onBack }) {
                 <blockquote>“Comprei na dúvida e foi a melhor escolha. Definição que dura 3 dias sem retoque. Já tô comprando o segundo!”</blockquote>
                 <figcaption><img src="public/profile3.webp" alt="" loading="lazy" width="40" height="40" />Mariana Costa</figcaption>
               </figure>
-            </details>
+            </div>
+</div>
           </div>
           <div className="sale-videos">
             <RoutineVideo />
