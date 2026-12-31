@@ -153,22 +153,6 @@
 .sale-order .sale-compare { min-height: 44px; margin: 2px 0; display: flex; align-items: center; justify-content: center; }
 .sale-extra-loading { min-height: 50px; display: flex; align-items: center; color: var(--ink-500); font-size: .8rem; }
 .sale-option.is-selected input { accent-color: #00644e; }
-.sale-addons { border-block: 1px solid var(--sale-line); }
-.sale-addons > summary {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  list-style: none;
-  font-size: .88rem;
-  font-weight: 750;
-  cursor: pointer;
-}
-.sale-addons > summary::-webkit-details-marker { display: none; }
-.sale-addons > summary span + span { margin-left: auto; font-size: .76rem; color: var(--sale-copy); white-space: nowrap; font-weight: 600; }
-.sale-addons > summary::after { content: '+'; font-size: 1.28rem; font-weight: 650; }
-.sale-addons[open] > summary::after { content: '−'; }
-.sale-order .sale-addons + .sale-purchase { border-top: 0; margin-top: 0; box-shadow: none; }
 .sale-videos summary { cursor: pointer; min-height: 44px; padding-top: 10px; font-weight: 700; font-size: .9rem; }
 .sale-videos video { border-radius: 10px; }
 .sale-option { position: relative; }
@@ -197,9 +181,9 @@
   line-height: 1.05;
   white-space: nowrap;
 }
-.sale-order .sale-extras { margin-top: 2px; padding-bottom: 10px; }
+.sale-order .sale-extras { margin-top: 8px; }
 .sale-order .sale-extras legend { font-size: clamp(1.48rem, 2.6vw, 1.85rem); letter-spacing: -.025em; }
-.sale-extras legend small { font: 500 .78rem 'Plus Jakarta Sans', sans-serif; color: var(--sale-copy); letter-spacing: 0; }
+.sale-extras legend small { white-space: nowrap; font: 500 .78rem 'Plus Jakarta Sans', sans-serif; color: var(--sale-copy); letter-spacing: 0; }
 .sale-extras p, .sale-order .sale-change { font-size: .79rem; line-height: 1.45; color: var(--sale-copy); margin: 5px 0 10px; }
 .sale-extra {
   display: grid;
@@ -363,8 +347,6 @@
   .sale-option-info > [data-unit] { font-size: .76rem; }
   .sale-order .sale-compare { font-size: .76rem; }
   .sale-order .sale-terms { text-align: center; font-size: .74rem; }
-  .sale-addons > summary { font-size: .82rem; }
-  .sale-addons > summary span + span { font-size: .71rem; }
   .sale-order .sale-savings { margin-bottom: 6px; }
 }
 @media (max-width: 379px) {
