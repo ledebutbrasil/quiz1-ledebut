@@ -186,6 +186,18 @@ function RoutineVideo() {
     src="public/video2.mp4" aria-label="Demonstração do Creme Cachos no cabelo" />;
 }
 
+function ledPhotoClick(e){
+  const root=e.currentTarget, dialog=root.querySelector('.ldp-full');
+  if(!dialog)return;
+  if(e.target.closest('.ldp-full button')||e.target===dialog){dialog.close();return;}
+  const button=e.target.closest('.ldp-photo');
+  if(!button)return;
+  const img=button.querySelector('img').cloneNode(true);
+  img.loading='eager';
+  dialog.querySelector('.ldp-focus').replaceChildren(img,button.nextElementSibling.cloneNode(true));
+  if(!dialog.open)dialog.showModal();
+}
+
 function SalesPage({ onBack }) {
   const active = useHolidayActive();
   const [picked, setPicked] = React.useState(1);
@@ -284,6 +296,52 @@ function SalesPage({ onBack }) {
             </section>
           )}
         </div>
+        <div className="ldproof" onClick={ledPhotoClick} aria-label="Avaliações com fotos do Cachos 1 L" role="region"><h2>Quem usou conta.</h2>
+<div className="ldp-stats">
+<a href="https://www.mercadolivre.com.br/creme-de-pentear-cachos-ativador-ledebut-1-litro/p/MLB66313525" target="_blank" rel="noopener noreferrer"><strong>Mercado Livre</strong><i aria-hidden="true">★</i>4,6 <small>2.233 avaliações ↗</small></a>
+<a href="https://shopee.com.br/Creme-De-Pentear-Ativador-Cachos-Ledebut-1-Litro-i.1640180269.58256875176" target="_blank" rel="noopener noreferrer"><strong>Shopee</strong><i aria-hidden="true">★</i>4,9 <small>2,5 mil avaliações ↗</small></a>
+</div>
+<p className="ldp-caption">12 avaliações selecionadas do Cachos 1 L, com fotos de quem comprou. Notas consultadas em 31/12/2026.</p>
+<div className="ldp-grid"><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Cachos avermelhados vistos de costas"><img alt="Cachos avermelhados vistos de costas" src="public/ld-cachos-foto-m13.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Deixa meus cachos perfeitos, sem pesar, com movimento e um brilho sem igual. Amei e já comprei pela segunda vez.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Cabelo longo com mechas visto de costas"><img alt="Cabelo longo com mechas visto de costas" src="public/ld-cachos-foto-s11.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“Simplesmente amei!!! Entrega super rápida. Comprei novamente sem dúvidas”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Detalhe dos cachos castanhos com reflexos"><img alt="Detalhe dos cachos castanhos com reflexos" src="public/ld-cachos-foto-m10.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“a cremosidade e a consistência são ótimas e o meu cabelo absorveu muito bem.”</p></div>
+</div></div>
+<details className="ldp-fold"><summary><span className="ldp-more">Ver mais 9 avaliações</span><span className="ldp-less">Mostrar menos</span></summary><div className="ldp-grid"><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Creme Cachos ao lado da embalagem da entrega"><img alt="Creme Cachos ao lado da embalagem da entrega" src="public/ld-cachos-foto-s32.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“amei o resultado nos meus cachos, não deixa pesado e nem duro e define muito bem”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Detalhe do comprimento e das pontas dos cachos"><img alt="Detalhe do comprimento e das pontas dos cachos" src="public/ld-cachos-foto-m4.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“ele não é duro e nem aguado, tem uma textura na medida, facilita o desembaraço.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Frasco do creme Cachos fotografado sobre uma superfície clara"><img alt="Frasco do creme Cachos fotografado sobre uma superfície clara" src="public/ld-cachos-foto-s21.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“O creme deixou os cabelos com um brilho natural.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Frasco do Cachos com válvula dosadora"><img alt="Frasco do Cachos com válvula dosadora" src="public/ld-cachos-foto-m25.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Resultados: bom, inclusive o day after. Creme de pentear muito bom.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Embalagem de 1 litro na mão de quem comprou"><img alt="Embalagem de 1 litro na mão de quem comprou" src="public/ld-cachos-foto-s41.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“o creme não deixa o cabelo pesado nem oleoso”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Cachos escuros vistos de cima"><img alt="Cachos escuros vistos de cima" src="public/ld-cachos-foto-m19.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“hidrata e se espalha suavemente pelo seu cabelos. Aroma: o cheirinho bem suave , nao é dos melhores cheiro.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Creme Cachos sobre tecido claro"><img alt="Creme Cachos sobre tecido claro" src="public/ld-cachos-foto-m14.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Eu amei esse creme gente só comprem deixou meus cabelos super cacheados e cheiroso gratidão ❤️ amei.”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação da Shopee — Frasco do Cachos sobre uma estampa floral"><img alt="Frasco do Cachos sobre uma estampa floral" src="public/ld-cachos-foto-s52.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Shopee</div><p>“Amei esse creme, fica muito bonito e natural, também é muito cheiroso, gostei muito, a entrega foi super rápida!!”</p></div>
+</div><div className="ldp-tile">
+<button type="button" className="ldp-photo" aria-label="Ampliar foto de avaliação do Mercado Livre — Foto frontal do frasco de creme de pentear"><img alt="Foto frontal do frasco de creme de pentear" src="public/ld-cachos-foto-m21.webp" loading="lazy" decoding="async" /></button>
+<div className="ldp-copy"><div className="ldp-tag"><span role="img" aria-label="5 de 5 estrelas">★★★★★</span>Mercado Livre</div><p>“Produto cheiroso e deixa o cabelo macio e hidratado.”</p></div>
+</div></div></details>
+<dialog className="ldp-full" aria-label="Foto e avaliação"><button type="button" aria-label="Fechar foto">×</button><div className="ldp-focus"></div></dialog>
+</div>
         <section className="sale-story" aria-labelledby="routine-title">
           <div className="sale-story-copy">
             <h2 id="routine-title">Cachos na rotina</h2>
